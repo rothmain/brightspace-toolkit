@@ -166,59 +166,17 @@
 /* Course portal - runs inside Brightspace with the viewer's own login.
    Nothing about a school or teacher is built in: branding, colours, labels and layout come from
    portal-config.json in the same folder (made with portal-setup.html). Without it, neutral defaults apply. */
-const VERSION = '0.6';
-const ou = (new URLSearchParams(location.search).get('ou')) || (location.pathname.match(/\/content\/enforced\/(\d+)-/) || [])[1];
+import { TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
+const ou = courseContext().ou;
 const LE = '/d2l/api/le/1.100', LP = '/d2l/api/lp/1.64';
 const get = p => fetch(p, { credentials: 'include' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 try { if (window.top !== window) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
 
-/* ---------- Configuration ---------- */
-const CONFIG_FILE = 'portal-config.json';
-const DEFAULT_CONFIG = {
-  schemaVersion: 1,
-  brand: { name: '', mark: '', logo: '', showMarkInHeader: true },
-  colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
-  layout: { leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
-  panels: { due: true, announcements: true, stats: true },
-  labels: { units: 'Units', side: 'This course', openNewTab: 'Open in new tab ↗' }
-};
-const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-function merge(base, over) {
-  const out = Array.isArray(base) ? [...base] : { ...base };
-  if (!isObj(over)) return out;
-  for (const k of Object.keys(over)) out[k] = isObj(base[k]) && isObj(over[k]) ? merge(base[k], over[k]) : over[k];
-  return out;
-}
-async function loadConfig() {
-  if (new URLSearchParams(location.search).has('preview')) {
-    try { const p = sessionStorage.getItem('portalPreviewConfig'); if (p) return [merge(DEFAULT_CONFIG, JSON.parse(p)), 'preview']; } catch (e) {}
-  }
-  try {
-    const r = await fetch(CONFIG_FILE, { cache: 'no-store', credentials: 'include' });
-    if (r.ok) return [merge(DEFAULT_CONFIG, await r.json()), 'file'];
-  } catch (e) {}
-  return [merge(DEFAULT_CONFIG, {}), 'defaults'];
-}
-const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : null;
-function mix(c, w, t) {            // blend colour c toward w by t (0..1)
-  const a = parseInt(c.slice(1), 16), b = parseInt(w.slice(1), 16);
-  const ch = (x, y) => Math.round(x + (y - x) * t);
-  const r = ch(a >> 16, b >> 16), g = ch((a >> 8) & 255, (b >> 8) & 255), bl = ch(a & 255, b & 255);
-  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
-}
 let cfg, cfgSource;
 function applyConfig(c) {
   cfg = c;
-  const root = document.documentElement.style, k = c.colors || {};
-  const primary = hex(k.primary) || DEFAULT_CONFIG.colors.primary, accent = hex(k.accent) || primary;
-  const surface = hex(k.surface) || '#ffffff';
-  root.setProperty('--primary', primary); root.setProperty('--primary-soft', mix(primary, surface, 0.9));
-  root.setProperty('--accent', accent); root.setProperty('--accent-soft', mix(accent, surface, 0.9));
-  if (hex(k.background)) root.setProperty('--bg', k.background);
-  root.setProperty('--panel', surface);
-  if (hex(k.text)) root.setProperty('--ink', k.text);
+  applyColours(c);
   const mark = document.getElementById('mark'), b = c.brand || {};
   if (b.mark && b.showMarkInHeader !== false) { mark.src = b.mark + (b.version ? '?v=' + b.version : ''); mark.alt = b.name || ''; mark.hidden = false; }
   else mark.hidden = true;

@@ -6,18 +6,22 @@ Built and tested at HDSB (eHUB, `hdsb.elearningontario.ca`, Brightspace 20.26.11
 
 ![Course portal in the sandbox](docs/portal-v0.6.jpg)
 
+![Course Admin page](docs/course-admin-v0.7.jpg)
+
 ## What's here
 
 | Folder | What it is |
 | --- | --- |
 | `portal/course-portal.html` | Full-width course view: units on the left, lesson in the middle with a zoom slider, due dates, announcements and marks on the right. Side panels resize, hide, pop out or pin. Fits any screen size. |
+| `portal/course-admin.html` | Replacement for Edit Course (Course Administration): large icons in your colours, tools grouped by task, search (press `/`), A–Z view, and each person's most used tools at the top. The tool list is read live from the course, so it only shows what the viewer's role allows. |
+| `portal/toolkit-core.js` | Shared code: default settings, settings loading, colours, the 44-icon library and the Course Administration tool catalogue. |
 | `portal/portal-setup.html` | Setup wizard and settings console. A teacher picks a logo, name, colours, layout and icons; it saves them into the course and lists the last steps to do in Brightspace's own screens. |
 | `examples/rothmain/` | A finished example: settings file, mark, 260 × 60 theme logo. |
 | `docs/` | Settings reference, teacher setup guide, design rules. |
 
 ## Quick start (teachers)
 
-1. In your course, open **Course Admin → Manage Files**, make a folder called `portal`, and upload `course-portal.html` and `portal-setup.html` into it.
+1. In your course, open **Course Admin → Manage Files**, make a folder called `portal`, and upload `course-portal.html`, `course-admin.html`, `portal-setup.html` and `toolkit-core.js` into it.
 2. Open `portal-setup.html` from that folder (click it, then open it in a new window).
 3. Follow the steps. **Save to this course** writes your settings, logo and icons into the same folder.
 4. The last step lists what to do in **Navigation & Themes** (theme, link, navbar), with every value ready to copy.
@@ -35,4 +39,4 @@ More in [docs/design-principles.md](docs/design-principles.md).
 
 ## Status
 
-Prototype, version 0.6. See [CHANGELOG.md](CHANGELOG.md).
+Prototype, version 0.7. See [CHANGELOG.md](CHANGELOG.md).

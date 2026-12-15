@@ -74,6 +74,19 @@
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
   .err { color: var(--bad); }
+  table.tools { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  table.tools th, table.tools td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.tools th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  table.tools td:first-child { display: flex; align-items: center; gap: 8px; }
+  table.tools select { padding: 4px 8px; max-width: 220px; }
+  table.tools tr.off td { color: var(--muted); }
+  .glist { display: grid; gap: 6px; max-width: 420px; }
+  .glist .g { display: flex; gap: 6px; }
+  .glist .g input { flex: 1; }
+  .glist .g button { padding: 4px 9px; }
+  .seg { display: inline-flex; border: 1px solid #c9d1da; border-radius: 8px; overflow: hidden; }
+  .seg button { all: unset; padding: 6px 14px; cursor: pointer; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
 </style>
 </head>
 <body>
@@ -192,13 +205,38 @@
         <option value="mono">Main colour only</option>
         <option value="light">White + accent (for dark bars)</option>
       </select>
-      <button class="btn" id="bIconsAll">Select all</button><button class="btn" id="bIconsNone">Select none</button>
+      <button class="btn" id="bIconsAll">Select all shown</button><button class="btn" id="bIconsNone">Select none</button>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cIconsAll"> Show every icon (including Course Admin tools)</label>
     </div>
     <p class="hint">Each card shows the icon on white and on your main colour.</p>
     <div class="icons" id="iconGrid"></div>
   </section>
 
-  <!-- 6. Preview -->
+  <!-- 6. Course Admin -->
+  <section class="step" data-step="admin" data-title="Course Admin">
+    <h2>Course Admin page</h2>
+    <p class="lead">A replacement for Edit Course: large icons in your colours, tools grouped by task, a search box, and each person's most used tools at the top. The tool list is read live from this course, so it only ever shows what the viewer is allowed to use. The original page stays one click away.</p>
+    <div class="grid2">
+      <div>
+        <label class="f" for="tAdminTitle">Page title</label><input type="text" id="tAdminTitle" maxlength="40">
+        <label class="f" for="sAdminView">Arrange tools</label>
+        <select id="sAdminView"><option value="groups">By task (groups below)</option><option value="az">A to Z</option></select>
+        <div class="hint">Each person can switch; this is where it starts.</div>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cAdminSearch"> Show the search box</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cAdminFreq"> Show each person's most used tools at the top</label>
+      </div>
+      <div>
+        <label class="f">Groups, in order</label>
+        <div class="glist" id="glist"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bAddGroup">Add a group</button><button class="btn" id="bResetGroups">Reset groups</button></div>
+        <div class="hint">Tools not in any group show at the end under "Other tools".</div>
+      </div>
+    </div>
+    <h3>Tools in this course</h3>
+    <div id="toolTable"><div class="hint">Reading this course's tools…</div></div>
+  </section>
+
+  <!-- 7. Preview -->
   <section class="step" data-step="preview" data-title="Preview">
     <h2>Preview</h2>
     <p class="lead">Top: roughly how the Brightspace bar looks with your theme. Below: the real portal on this course, using your unsaved settings. Changes you make on other steps show here straight away.</p>
@@ -206,10 +244,11 @@
       <div class="top"><img id="mockLogo" alt=""><b id="mockCourse">Course</b></div>
       <div class="nav" id="mockNav"></div>
     </div>
-    <iframe class="frame" id="pFrame" title="Portal preview"></iframe>
+    <div class="row" style="margin-top:14px"><div class="seg" role="group" aria-label="Which page to preview"><button id="pvPortal" aria-pressed="true">Course portal</button><button id="pvAdmin" aria-pressed="false">Course Admin</button></div></div>
+    <iframe class="frame" id="pFrame" title="Preview"></iframe>
   </section>
 
-  <!-- 7. Install -->
+  <!-- 8. Install -->
   <section class="step" data-step="install" data-title="Save and finish">
     <h2>Save and finish</h2>
     <p class="lead">Saving writes the files below into this folder of your course. A few last steps have to be done in Brightspace's own screens; the list underneath walks you through them with the exact values to use.</p>
@@ -230,74 +269,22 @@
 /* Portal setup wizard and settings console.
    Writes portal-config.json, the logo files and icons into the folder this page is in, using the
    teacher's own Brightspace login. Nothing here is specific to one teacher, school or board. */
-const TOOL_VERSION = '0.6';
+import { TOOLKIT_VERSION as TOOL_VERSION, DEFAULT_CONFIG, ADMIN_GROUPS, merge, isObj, esc, HEX, toHex, lum, ratio,
+  courseContext, ICONS, iconSvg as coreIcon, svgUrl, loadCourseTools, arrangeTools, originalAdminUrl } from './toolkit-core.js';
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LP = '/d2l/api/lp/1.64', LE = '/d2l/api/le/1.100';
 const get = p => fetch(p, { credentials: 'include' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 
-/* ---------- Where am I? ---------- */
-const pathMatch = location.pathname.match(/^\/content\/enforced\/(\d+)-([^/]+)\/(.*\/)?[^/]*$/);
-const ou = pathMatch && pathMatch[1];
-const folder = pathMatch ? decodeURIComponent(pathMatch[3] || '') : '';          // e.g. "portal/"
-const folderUrl = pathMatch ? location.origin + location.pathname.replace(/[^/]*$/, '') : '';
+/* ---------- Where am I? (course and folder come from this page's address) ---------- */
+const { ou, folder, folderUrl } = courseContext();
 
-/* ---------- Defaults: same shape as the portal's ---------- */
-const DEFAULT_CONFIG = {
-  schemaVersion: 1,
-  brand: { name: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
-  colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
-  layout: { leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
-  panels: { due: true, announcements: true, stats: true },
-  labels: { units: 'Units', side: 'This course', openNewTab: 'Open in new tab ↗' },
-  icons: { style: 'duotone', selected: ['content', 'communication', 'assessments', 'grades', 'progress', 'quickeval', 'editcourse', 'portal'] }
-};
-const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-function merge(base, over) {
-  const out = Array.isArray(base) ? [...base] : { ...base };
-  if (!isObj(over)) return out;
-  for (const k of Object.keys(over)) out[k] = isObj(base[k]) && isObj(over[k]) ? merge(base[k], over[k]) : over[k];
-  return out;
-}
 let cfg = merge(DEFAULT_CONFIG, {});
 let savedCfg = null;            // what is on the server now
 let markAsset = null;           // { name, type, blob, svgText?, dataUrl } for a new or loaded mark
 let dirty = false;
-
-/* ---------- Colour helpers ---------- */
-const HEX = /^#[0-9a-f]{6}$/i;
-const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-const lum = h => { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-const sat = h => { const [r, g, b] = rgb(h).map(v => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
-
-/* ---------- Icon set: shapes on a 24 × 24 grid; "main" uses the main colour, "detail" the accent ---------- */
-const ICONS = [
-  { id: 'content', label: 'Content', main: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/>', detail: '<path d="M9 12.5h7M9 16h5"/>' },
-  { id: 'communication', label: 'Communication', main: '<rect x="3" y="5.5" width="18" height="13" rx="2"/>', detail: '<path d="M3.5 7l8.5 6 8.5-6"/>' },
-  { id: 'assessments', label: 'Assessments', main: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 3.5h6v3H9z"/>', detail: '<path d="M9 13.5l2 2 4-4.5"/>' },
-  { id: 'grades', label: 'Grades', main: '<circle cx="12" cy="9.5" r="6"/><path d="M8.5 14.5L7 21l5-2.5 5 2.5-1.5-6.5"/>', detail: '<path d="M12 6.8l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.9l2-.3z"/>' },
-  { id: 'progress', label: 'Class Progress', main: '<path d="M4 3.5v17h17"/>', detail: '<path d="M7.5 15.5l4-4.5 3 3 5-6"/>' },
-  { id: 'quickeval', label: 'Quick Eval', main: '<path d="M3.5 13.5l2.5-8h12l2.5 8v6h-17z"/><path d="M3.5 13.5H9l1 2h4l1-2h5.5"/>', detail: '<path d="M9.5 9l1.8 1.8L15 7.2"/>' },
-  { id: 'editcourse', label: 'Edit Course', main: '<path d="M11 4.5H5.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V13"/>', detail: '<path d="M17.5 3.5l3 3-8.5 8.5H9v-3z"/>' },
-  { id: 'portal', label: 'Course Portal', main: '<rect x="3" y="4" width="18" height="16" rx="2"/>', detail: '<path d="M8.5 4v16M15.5 4v16"/>' },
-  { id: 'calendar', label: 'Calendar', main: '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>', detail: '<path d="M8 13.5h3v3H8z"/>' },
-  { id: 'classlist', label: 'Classlist', main: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5"/>', detail: '<circle cx="16.5" cy="9" r="2.5"/><path d="M16.5 14c2.2 0 3.6 1.4 4.2 4"/>' },
-  { id: 'dropbox', label: 'Assignments', main: '<path d="M3.5 14v5.5h17V14"/>', detail: '<path d="M12 4v10M8 10l4 4 4-4"/>' },
-  { id: 'quizzes', label: 'Quizzes', main: '<circle cx="12" cy="12" r="8.5"/>', detail: '<path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.6v.6M12 16.9v.2"/>' },
-  { id: 'discussions', label: 'Discussions', main: '<path d="M3.5 5h17v11h-9.5l-4.5 3.5V16h-3z"/>', detail: '<path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>' },
-  { id: 'news', label: 'Announcements', main: '<path d="M3.5 10v4h3l7.5 4.5v-13L6.5 10z"/>', detail: '<path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10"/>' },
-  { id: 'home', label: 'Course Home', main: '<path d="M3.5 11L12 4l8.5 7v9.5h-17z"/>', detail: '<path d="M10 20.5V15h4v5.5"/>' },
-  { id: 'meet', label: 'Video Meeting', main: '<rect x="3" y="6.5" width="12.5" height="11" rx="2"/>', detail: '<path d="M15.5 10.5l5.5-3v9l-5.5-3"/>' }
-];
-function iconSvg(ic, style, size = 48) {
-  const p = cfg.colors.primary, a = cfg.colors.accent;
-  const main = style === 'light' ? '#ffffff' : p, detail = style === 'mono' ? p : a;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>${esc(ic.label)}</title><g stroke="${main}">${ic.main}</g><g stroke="${detail}">${ic.detail}</g></svg>`;
-}
-const svgUrl = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+let courseTools = [];           // live list from the course's Course Administration page
+const iconSvg = (ic, style, size = 48) => coreIcon(ic, cfg.colors, style, size);
 
 /* ---------- Mark handling: keep SVGs safe and pull out their colours ---------- */
 function cleanSvg(text) {
@@ -429,6 +416,7 @@ function go(i) {
   renderNav();
   const name = STEPS[current].dataset.step;
   if (name === 'preview') loadPreview();
+  if (name === 'admin') renderAdmin();
   if (name === 'install') renderInstall();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -470,10 +458,16 @@ bind('tUnits', e => e.value = cfg.labels.units, e => cfg.labels.units = e.value)
 bind('tSide', e => e.value = cfg.labels.side, e => cfg.labels.side = e.value);
 bind('tOpen', e => e.value = cfg.labels.openNewTab, e => cfg.labels.openNewTab = e.value);
 bind('sIconStyle', e => e.value = cfg.icons.style, e => cfg.icons.style = e.value, 'change');
+bind('tAdminTitle', e => e.value = cfg.admin.title, e => cfg.admin.title = e.value);
+bind('sAdminView', e => e.value = cfg.admin.view, e => cfg.admin.view = e.value, 'change');
+bind('cAdminSearch', e => e.checked = cfg.admin.showSearch !== false, e => cfg.admin.showSearch = e.checked, 'change');
+bind('cAdminFreq', e => e.checked = cfg.admin.showFrequent !== false, e => cfg.admin.showFrequent = e.checked, 'change');
 function fillForm() { fills.forEach(f => f()); syncSwatches(); }
 
 $('fMark').onchange = async () => { const f = $('fMark').files[0]; if (!f) return; try { await useMarkFile(f); } catch (e) { $('markInfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
-$('bIconsAll').onclick = () => { cfg.icons.selected = ICONS.map(i => i.id); changed(); };
+const shownIcons = () => ICONS.filter(i => i.id !== 'generic' && ($('cIconsAll').checked || i.nav || cfg.icons.selected.includes(i.id)));
+$('bIconsAll').onclick = () => { cfg.icons.selected = [...new Set([...cfg.icons.selected, ...shownIcons().map(i => i.id)])]; changed(); };
+$('cIconsAll').onchange = () => renderIcons();
 $('bIconsNone').onclick = () => { cfg.icons.selected = []; changed(); };
 
 /* ---------- Everything that redraws when a setting changes ---------- */
@@ -487,7 +481,7 @@ function changed(markDirty = true) {
   renderContrast(); renderIcons(); renderMock();
   const frame = $('pFrame');
   try { sessionStorage.setItem('portalPreviewConfig', JSON.stringify(previewConfig())); } catch (e) {}
-  if (frame.contentWindow && frame.dataset.loaded) frame.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin);
+  post();
 }
 function previewConfig() { return merge(cfg, { brand: { mark: markAsset ? markAsset.dataUrl : '', version: 0 } }); }
 function renderContrast() {
@@ -504,7 +498,7 @@ function renderContrast() {
 }
 function renderIcons() {
   const sel = new Set(cfg.icons.selected), style = cfg.icons.style;
-  $('iconGrid').innerHTML = ICONS.map(ic => `<div class="icon">
+  $('iconGrid').innerHTML = shownIcons().map(ic => `<div class="icon">
       <div class="pair"><span><img alt="" src="${svgUrl(iconSvg(ic, style))}"></span><span><img alt="" src="${svgUrl(iconSvg(ic, style === 'duotone' || style === 'mono' ? 'light' : style))}"></span></div>
       <label><input type="checkbox" data-id="${ic.id}" ${sel.has(ic.id) ? 'checked' : ''}> ${esc(ic.label)}</label></div>`).join('');
   $('iconGrid').querySelectorAll('input').forEach(b => b.onchange = () => {
@@ -517,14 +511,53 @@ function renderMock() {
   $('mockNav').style.background = c.primary; $('mockNav').style.color = fg;
   $('mockNav').innerHTML = ['Content', 'Communication ⌄', 'Assessments ⌄', 'Class Progress', 'Quick Eval', 'Edit Course', 'Course Portal'].map(t => `<span>${t}</span>`).join('');
 }
-function loadPreview() {
+let previewPage = 'course-portal.html';
+function post() { const f = $('pFrame'); if (f.contentWindow && f.dataset.loaded) f.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin); }
+function loadPreview(force) {
   const f = $('pFrame');
   try { sessionStorage.setItem('portalPreviewConfig', JSON.stringify(previewConfig())); } catch (e) {}
-  if (!f.dataset.loaded) {
-    f.onload = () => { f.dataset.loaded = '1'; f.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin); };
-    f.src = 'course-portal.html?preview=1';
-  } else f.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin);
+  if (!f.dataset.loaded || force) {
+    f.dataset.loaded = '';
+    f.onload = () => { f.dataset.loaded = '1'; post(); };
+    f.src = previewPage + '?preview=1';
+  } else post();
 }
+['pvPortal', 'pvAdmin'].forEach(id => $(id).onclick = () => {
+  previewPage = id === 'pvAdmin' ? 'course-admin.html' : 'course-portal.html';
+  $('pvPortal').setAttribute('aria-pressed', id === 'pvPortal'); $('pvAdmin').setAttribute('aria-pressed', id === 'pvAdmin');
+  loadPreview(true);
+});
+
+/* ---------- Course Admin step ---------- */
+function renderAdmin() {
+  const a = cfg.admin;
+  if (!a.groups || !a.groups.length) a.groups = ADMIN_GROUPS.map(g => ({ ...g }));
+  $('glist').innerHTML = a.groups.map((g, i) => `<div class="g"><input type="text" value="${esc(g.name)}" data-i="${i}" aria-label="Group ${i + 1} name" maxlength="30">
+    <button class="btn" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button class="btn" data-down="${i}" ${i === a.groups.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+    <button class="btn" data-del="${i}" aria-label="Remove group">✕</button></div>`).join('');
+  $('glist').querySelectorAll('input').forEach(inp => inp.oninput = () => { a.groups[+inp.dataset.i].name = inp.value; dirty = true; post(); });
+  $('glist').querySelectorAll('[data-up],[data-down]').forEach(b => b.onclick = () => {
+    const i = +(b.dataset.up ?? b.dataset.down), j = b.dataset.up != null ? i - 1 : i + 1;
+    [a.groups[i], a.groups[j]] = [a.groups[j], a.groups[i]]; changed(); renderAdmin(); });
+  $('glist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { a.groups.splice(+b.dataset.del, 1); changed(); renderAdmin(); });
+  if (!courseTools.length) { $('toolTable').innerHTML = `<div class="hint">${esc(toolsError || 'Reading this course\'s tools…')}</div>`; return; }
+  const hidden = new Set(a.hidden || []), opts = [...a.groups, { id: 'other', name: 'Other tools' }];
+  const order = new Map(opts.map((g, i) => [g.id, i]));
+  const gOf = t => { const g = (a.assign && a.assign[t.key]) || t.group; return order.has(g) ? g : 'other'; };
+  const rows = [...courseTools].sort((x, y) => order.get(gOf(x)) - order.get(gOf(y)) || x.name.localeCompare(y.name));
+  $('toolTable').innerHTML = `<table class="tools"><thead><tr><th>Tool</th><th>Group</th><th>Show</th></tr></thead><tbody>${rows.map(t => `
+    <tr class="${hidden.has(t.key) ? 'off' : ''}"><td><img alt="" width="22" height="22" src="${svgUrl(iconSvg(iconOf(t), 'duotone', 22))}">${esc(t.name)}</td>
+    <td><select data-k="${esc(t.key)}" aria-label="Group for ${esc(t.name)}">${opts.map(g => `<option value="${esc(g.id)}" ${gOf(t) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></td>
+    <td><input type="checkbox" data-s="${esc(t.key)}" ${hidden.has(t.key) ? '' : 'checked'} aria-label="Show ${esc(t.name)}"></td></tr>`).join('')}</tbody></table>
+    <div class="hint">${courseTools.length} tools found. This list follows what your role may use; students and other roles never see this page's links to tools they cannot open.</div>`;
+  $('toolTable').querySelectorAll('select').forEach(sel => sel.onchange = () => { a.assign = { ...(a.assign || {}), [sel.dataset.k]: sel.value }; changed(); renderAdmin(); });
+  $('toolTable').querySelectorAll('input[data-s]').forEach(cb => cb.onchange = () => {
+    const h = new Set(a.hidden || []); cb.checked ? h.delete(cb.dataset.s) : h.add(cb.dataset.s); a.hidden = [...h]; changed(); cb.closest('tr').classList.toggle('off', !cb.checked); });
+}
+const iconOf = t => ICONS.find(i => i.id === t.icon) || ICONS.find(i => i.id === 'generic');
+let toolsError = '';
+$('bAddGroup').onclick = () => { cfg.admin.groups = [...(cfg.admin.groups || []), { id: 'g' + Date.now().toString(36), name: 'New group' }]; changed(); renderAdmin(); };
+$('bResetGroups').onclick = () => { cfg.admin.groups = ADMIN_GROUPS.map(g => ({ ...g })); cfg.admin.assign = {}; changed(); renderAdmin(); };
 
 /* ---------- Upload into this folder (same three steps Brightspace's own uploader uses) ---------- */
 async function uploadFile(name, blob, type) {
@@ -567,7 +600,10 @@ function renderTodo() {
     <li><b>Make the portal link.</b> In <a href="/d2l/lp/navbars/${ou}/list" target="_blank">Navigation &amp; Themes</a> open the <b>Custom Links</b> tab and create a link.
       Name: ${cp('Course Portal')}. URL: ${cp(portalUrl)}. Behaviour: <b>Same window</b>.
       ${cfg.icons.selected.includes('portal') ? `Icon (optional): ${cp((folder || '') + 'icon-portal.svg')}.` : ''}</li>
-    <li><b>Put it on a navbar.</b> On the <b>Navbars</b> tab, copy the navbar your course uses, give the copy a name, <b>Add Links</b> → your Course Portal link, then <b>Change Theme</b> → your new theme. Save, and set the copy as the <b>Active Navbar</b>.</li>
+    <li><b>Make the Course Admin link.</b> Same tab, another link. Name: ${cp(cfg.admin.title || 'Course Admin')}. URL: ${cp(folderUrl + 'course-admin.html')}. Behaviour: <b>Same window</b>.
+      ${cfg.icons.selected.includes('courseadmin') ? `Icon (optional): ${cp((folder || '') + 'icon-courseadmin.svg')}.` : ''}
+      <div class="hint">On your navbar you can put it next to Edit Course, or remove Edit Course: the new page links back to the original.</div></li>
+    <li><b>Put them on a navbar.</b> On the <b>Navbars</b> tab, copy the navbar your course uses, give the copy a name, <b>Add Links</b> → your Course Portal and Course Admin links, then <b>Change Theme</b> → your new theme. Save, and set the copy as the <b>Active Navbar</b>.</li>
     <li><b>Check it.</b> Open the course home: the bar should show your logo and colours, and <b>Course Portal</b> should open the full-width view.
       Use <b>View as Student</b> to see what students get.</li>
     <li><b>To undo:</b> set the Active Navbar back to the one you copied. Your files and settings stay in this folder until you delete them.</li>`;
@@ -647,10 +683,14 @@ async function init() {
     line(/teacher|instructor|editor|designer/i.test(role) ? 'ok' : 'warn', /teacher|instructor|editor|designer/i.test(role)
       ? 'You can edit this course.' : `Your role here is ${esc(role || 'unknown')}. Saving needs permission to manage files.`);
   } catch (e) { line('bad', 'Could not read the course: ' + esc(e.message)); }
-  try {
-    const r = await fetch('course-portal.html', { method: 'HEAD', cache: 'no-store' });
-    line(r.ok ? 'ok' : 'bad', r.ok ? '<code>course-portal.html</code> is in this folder.' : '<code>course-portal.html</code> is missing from this folder. Upload it next to this page.');
-  } catch (e) {}
+  for (const f of ['course-portal.html', 'course-admin.html', 'toolkit-core.js']) {
+    try {
+      const r = await fetch(f, { method: 'HEAD', cache: 'no-store' });
+      line(r.ok ? 'ok' : 'bad', r.ok ? `<code>${f}</code> is in this folder.` : `<code>${f}</code> is missing from this folder. Upload it next to this page.`);
+    } catch (e) {}
+  }
+  loadCourseTools(ou).then(t => { courseTools = t; }).catch(e => { toolsError = 'Could not read this course\'s tools: ' + e.message; })
+    .finally(() => { if (STEPS[current].dataset.step === 'admin') renderAdmin(); });
   try {
     const r = await fetch('portal-config.json', { cache: 'no-store' });
     if (r.ok) {

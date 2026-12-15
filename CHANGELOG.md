@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7 (2026-12-15)
+
+- New `course-admin.html`: replacement for Edit Course. Reads the course's own Course Administration page live, so it shows exactly the tools the viewer's role allows (37 in the HDSB sandbox). Tools grouped by task, A–Z view, search with `/`, most-used row per viewer, link back to the original page.
+- New `toolkit-core.js` shared by all pages: defaults, settings loading, colours, icons, tool catalogue. The portal and wizard now use it.
+- Icon library grown from 16 to 44: one icon for every Course Administration tool, plus Course Admin.
+- Wizard: new Course Admin step (title, starting view, groups to rename, reorder or add, group and visibility per tool), "Show every icon" on the Icons step, preview switch between portal and Course Admin, checks for all four files, Course Admin link in the finish steps.
+
 ## 0.6 (2026-12-15)
 
 - Portal reads all branding, colours, labels, layout and side-panel sections from `portal-config.json`; neutral defaults without it.

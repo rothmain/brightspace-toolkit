@@ -43,7 +43,38 @@
       "progress",
       "quickeval",
       "editcourse",
-      "portal"
+      "portal",
+      "courseadmin"
     ]
+  },
+  "admin": {
+    "title": "Course Admin",
+    "view": "groups",
+    "showSearch": true,
+    "showFrequent": true,
+    "groups": [
+      {
+        "id": "teach",
+        "name": "Teach"
+      },
+      {
+        "id": "assess",
+        "name": "Assess and mark"
+      },
+      {
+        "id": "students",
+        "name": "Students"
+      },
+      {
+        "id": "communicate",
+        "name": "Communicate"
+      },
+      {
+        "id": "setup",
+        "name": "Course setup"
+      }
+    ],
+    "assign": {},
+    "hidden": []
   }
 }

@@ -17,4 +17,6 @@ The goal is a framework other teachers can use to set up their own courses easil
 - Manage Files API can save into existing folders but this tenant's folder-creation route rejects every request format tried, so the teacher makes the folder in Manage Files.
 - Themes copy the logo when saved. Replacing the file in course files does not change the theme.
 - Theme settings: name, logo (≤ 260 × 60, SVG recommended), one primary colour with Light/Dark foreground, one accent colour, logo link. No fonts, bar height or CSS.
-- Custom links: Same window, Same window no navbar, New window/tab.
+- Custom links: Same window, Same window no navbar, New window/tab. The **create** form has an icon picker and **Limit to specific roles**; the edit form for an existing link showed neither.
+- Course Administration icons come from Brightspace's built-in image library and cannot be changed; the toolkit replaces the page instead, reading its links live.
+- `.js` files in course files are served as `application/x-javascript` with `nosniff` and load fine as ES modules.

@@ -31,6 +31,17 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "style": "duotone",             // "duotone" | "mono" | "light"
     "selected": ["content", "communication", "assessments", "grades", "progress", "quickeval", "editcourse", "portal"]
   },
+  "admin": {
+    "title": "Course Admin",
+    "view": "groups",               // "groups" | "az" (each viewer can switch)
+    "showSearch": true,
+    "showFrequent": true,           // row of each viewer's most used tools
+    "groups": [{ "id": "teach", "name": "Teach" }, { "id": "assess", "name": "Assess and mark" },
+               { "id": "students", "name": "Students" }, { "id": "communicate", "name": "Communicate" },
+               { "id": "setup", "name": "Course setup" }],
+    "assign": {},                   // tool key -> group id, e.g. { "rubrics": "teach" }
+    "hidden": []                    // tool keys not shown, e.g. ["locations"]
+  },
   "meta": { "savedAt": "", "savedBy": "", "tool": "" }   // written by the wizard
 }
 ```
@@ -46,11 +57,13 @@ The portal and the setup wizard share this file. It lives in the same course fol
 | `brand-logo.svg` | 260 × 60 logo for the Brightspace theme, built from the mark and name |
 | `icon-<id>.svg` | 48 px navbar icons in the chosen colours and style |
 
-Icon ids: `content`, `communication`, `assessments`, `grades`, `progress`, `quickeval`, `editcourse`, `portal`, `calendar`, `classlist`, `dropbox`, `quizzes`, `discussions`, `news`, `home`, `meet`.
+Tool keys are the tool's name in lower case with dashes (`quick-eval`, `navigation-and-themes`, `import-export-copy-components`). Known tools and their default groups are in `TOOL_CATALOG` in `toolkit-core.js`; any tool Brightspace adds later still appears, under "Other tools", with a generic icon.
+
+Icon ids (navbar set): `content`, `communication`, `assessments`, `grades`, `progress`, `quickeval`, `editcourse`, `portal`, `calendar`, `classlist`, `dropbox`, `quizzes`, `discussions`, `news`, `home`, `meet`, `courseadmin`, plus one per Course Administration tool (see `ICONS` in `toolkit-core.js`).
 
 ## Per-viewer choices
 
-Panel sizes, which panels are open, and zoom are saved in each viewer's browser (`localStorage`, key `coursePortal.v4.<orgUnitId>`). The config only sets the starting values.
+Portal panel sizes, open panels and zoom, and Course Admin's view and most-used counts, are saved in each viewer's browser (`localStorage`, key `coursePortal.v4.<orgUnitId>`). The config only sets the starting values.
 
 ## Preview mode
 
