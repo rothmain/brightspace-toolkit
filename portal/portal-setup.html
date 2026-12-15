@@ -448,7 +448,7 @@ document.querySelectorAll('.swatch').forEach(w => {
   const [pick, txt] = w.querySelectorAll('input');
   pick.oninput = () => { cfg.colors[k] = pick.value; txt.value = pick.value.toUpperCase(); changed(); };
   txt.onchange = () => { let v = txt.value.trim(); if (!v.startsWith('#')) v = '#' + v;
-    if (HEX.test(v)) { cfg.colors[k] = v.toLowerCase(); pick.value = v; changed(); } else { txt.value = cfg.colors[k].toUpperCase(); toast('Use a 6-digit hex colour, like #0B2341'); } };
+    if (HEX.test(v)) { cfg.colors[k] = v.toLowerCase(); pick.value = v; changed(); } else { txt.value = cfg.colors[k].toUpperCase(); toast('Use a 6-digit hex colour, like #336699'); } };
 });
 $('bSwap').onclick = () => { [cfg.colors.primary, cfg.colors.accent] = [cfg.colors.accent, cfg.colors.primary]; syncSwatches(); changed(); };
 
