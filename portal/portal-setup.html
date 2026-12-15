@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal setup</title>
+<style>
+  :root { --primary: #006fbf; --accent: #006fbf; --bg: #f4f6f9; --panel: #fff; --ink: #1f2933; --muted: #6b7785; --line: #e3e7ec;
+    --ok: #1a7f37; --warn: #b45309; --bad: #b42318; --radius: 10px; font-size: clamp(14px, .45vw + 9px, 17px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color: var(--primary); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--panel); border-bottom: 3px solid var(--accent); position: sticky; top: 0; z-index: 5; }
+  header img { height: 32px; } header img[hidden] { display: none; }
+  header h1 { font-size: 1.1rem; margin: 0; } header .course { color: var(--muted); font-size: .9rem; margin-left: auto; text-align: right; }
+  .wrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; padding: 20px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.steps { display: flex; overflow: auto; } }
+  nav.steps { align-self: start; position: sticky; top: 76px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+  nav.steps button { all: unset; display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 10px; border-radius: 8px; cursor: pointer; box-sizing: border-box; white-space: nowrap; }
+  nav.steps button:hover { background: var(--bg); }
+  nav.steps button[aria-current="step"] { background: color-mix(in srgb, var(--accent) 12%, white); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  nav.steps .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; background: var(--bg); border: 1px solid var(--line); flex: none; }
+  nav.steps button[aria-current="step"] .n { background: var(--primary); color: #fff; border-color: var(--primary); }
+  nav.steps .mode { font-size: .75rem; color: var(--muted); padding: 8px 10px 4px; }
+  main { min-width: 0; }
+  section.step { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px; }
+  section.step.on { display: block; }
+  h2 { margin: 0 0 4px; font-size: 1.35rem; } .lead { color: var(--muted); margin: 0 0 18px; max-width: 75ch; }
+  h3 { font-size: 1rem; margin: 22px 0 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; }
+  label.f { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 5px; }
+  .hint { color: var(--muted); font-size: .84rem; margin-top: 4px; }
+  input[type=text], input[type=number], select { font: inherit; padding: 7px 10px; border: 1px solid #c9d1da; border-radius: 8px; width: 100%; max-width: 420px; background: #fff; }
+  input[type=range] { width: 100%; max-width: 420px; accent-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn { font: inherit; border: 1px solid #c9d1da; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .btn:hover { background: var(--bg); }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.primary:hover { filter: brightness(1.12); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:focus-visible, nav.steps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .footer { display: flex; justify-content: space-between; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .status { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .swatch { display: flex; gap: 8px; align-items: center; }
+  .swatch input[type=color] { width: 44px; height: 36px; border: 1px solid #c9d1da; border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
+  .swatch input[type=text] { width: 110px; font-family: ui-monospace, Consolas, monospace; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip { all: unset; width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.15); cursor: pointer; }
+  .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .checker { background: repeating-conic-gradient(#e9edf2 0% 25%, #fff 0% 50%) 50% / 16px 16px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: inline-block; }
+  .logo-preview { width: 260px; height: 60px; display: block; }
+  .ratio { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .icon { border: 1px solid var(--line); border-radius: 8px; padding: 10px 8px; text-align: center; font-size: .82rem; }
+  .icon .pair { display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; }
+  .icon .pair span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; }
+  .icon .pair span:last-child { background: var(--primary); }
+  .icon img { width: 30px; height: 30px; }
+  .icon label { display: flex; gap: 6px; justify-content: center; align-items: center; cursor: pointer; }
+  .mock { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .mock .top { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: #fff; border-top: 3px solid var(--accent); }
+  .mock .top img { height: 36px; } .mock .top b { font-weight: 500; font-size: 1.05rem; }
+  .mock .nav { display: flex; gap: 20px; padding: 10px 16px; font-size: .92rem; }
+  .frame { width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-top: 14px; }
+  ol.todo li { margin: 10px 0; line-height: 1.5; }
+  code, .copy { font-family: ui-monospace, Consolas, monospace; font-size: .86em; background: var(--bg); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+  .copy { cursor: pointer; border: 1px dashed #c9d1da; }
+  .copy:hover { border-color: var(--primary); }
+  .log { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; background: var(--bg); border-radius: 8px; padding: 10px 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .files label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <img id="hMark" alt="" hidden>
+  <h1>Portal setup</h1>
+  <div class="course" id="hCourse">Checking this course…</div>
+</header>
+
+<div class="wrap">
+  <nav class="steps" id="steps" aria-label="Setup steps"></nav>
+  <main>
+
+  <!-- 1. Start -->
+  <section class="step" data-step="start" data-title="Start">
+    <h2 id="startTitle">Set up your course portal</h2>
+    <p class="lead">This sets up a full-width view of your course with your own logo and colours. Everything you choose here is saved in one settings file in this folder of your course, so you can come back and change it any time. Nothing is built in for one teacher or school.</p>
+    <div class="card" id="checks"><div class="status"><span class="dot"></span><span>Checking…</span></div></div>
+    <h3>Settings</h3>
+    <div class="row">
+      <button class="btn" id="bFresh">Start from the defaults</button>
+      <button class="btn" id="bImport">Import a settings file…</button>
+      <button class="btn" id="bExport">Download these settings</button>
+      <input type="file" id="fImport" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Import is how you copy a look from another teacher or course: they download their settings, you import them here, then change anything you like. Logos are not inside the settings file, so upload yours on the next step.</p>
+  </section>
+
+  <!-- 2. Brand -->
+  <section class="step" data-step="brand" data-title="Logo and name">
+    <h2>Logo and name</h2>
+    <p class="lead">Your mark is the icon on its own. From it the setup builds a 260 × 60 logo for the Brightspace theme. SVG files stay sharp at every size; PNG or JPG works too.</p>
+    <div class="grid2">
+      <div>
+        <label class="f" for="iName">Name shown in the logo</label>
+        <input type="text" id="iName" maxlength="40" placeholder="e.g. Mr. Smith's Science">
+        <label class="f" for="fMark">Mark (icon)</label>
+        <input type="file" id="fMark" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg">
+        <div class="hint" id="markInfo">No mark yet.</div>
+        <label class="f" for="sLayout">Logo layout</label>
+        <select id="sLayout">
+          <option value="mark+name">Mark and name</option>
+          <option value="mark">Mark only</option>
+          <option value="name">Name only</option>
+        </select>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cHeaderMark"> Show the mark in the portal's top bar when it is opened on its own</label>
+      </div>
+      <div>
+        <label class="f">Theme logo preview (260 × 60)</label>
+        <div class="checker"><img class="logo-preview" id="pLogo" alt="Logo preview"></div>
+        <div class="hint">The checks show see-through areas.</div>
+        <label class="f">Colours found in your mark</label>
+        <div class="chips" id="markColours"><span class="hint">Upload a mark to see its colours.</span></div>
+        <div class="hint">Click one to use it on the next step: left click sets the main colour, right click the accent.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Colours -->
+  <section class="step" data-step="colours" data-title="Colours">
+    <h2>Colours</h2>
+    <p class="lead">The main colour fills the Brightspace navbar and is used for links and headings in the portal. The accent marks what is selected: the line under the top bar, the chosen topic, sliders and focus outlines.</p>
+    <div class="grid2">
+      <div>
+        <label class="f">Main colour</label><div class="swatch" data-key="primary"></div>
+        <label class="f">Accent colour</label><div class="swatch" data-key="accent"></div>
+        <label class="f">Page background</label><div class="swatch" data-key="background"></div>
+        <label class="f">Text</label><div class="swatch" data-key="text"></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="bSwap">Swap main and accent</button></div>
+      </div>
+      <div>
+        <label class="f">Readability checks</label>
+        <div class="card" id="contrast"></div>
+        <div class="hint">Ratios follow the WCAG accessibility guidelines: 4.5 or more for text, 3 or more for lines and controls.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Layout -->
+  <section class="step" data-step="layout" data-title="Layout">
+    <h2>Layout</h2>
+    <p class="lead">These are the starting values. Each student and teacher can still resize, hide, pin and zoom the panels; the portal remembers their own choices.</p>
+    <div class="grid2">
+      <div>
+        <label class="f" for="sLeft">Units panel at start</label>
+        <select id="sLeft"><option value="pinned">Docked open</option><option value="hidden">Hidden (opens on click)</option></select>
+        <label class="f" for="rLeftW">Units panel width: <span id="vLeftW"></span> px</label>
+        <input type="range" id="rLeftW" min="220" max="520" step="8">
+        <label class="f" for="sRight">Side panel at start</label>
+        <select id="sRight"><option value="pinned">Docked open</option><option value="hidden">Hidden (opens on click)</option></select>
+        <label class="f" for="rRightW">Side panel width: <span id="vRightW"></span> px</label>
+        <input type="range" id="rRightW" min="220" max="520" step="8">
+        <label class="f">Zoom range</label>
+        <div class="row"><input type="number" id="nZmin" min="25" max="100" step="5" style="width:90px"> % to <input type="number" id="nZmax" min="150" max="500" step="10" style="width:90px"> %</div>
+      </div>
+      <div>
+        <label class="f">Side panel sections</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cDue"> Due soon</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cNews"> Announcements</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cStats"> Course numbers (teachers) and My marks (students)</label>
+        <label class="f" for="tUnits">Units panel title</label><input type="text" id="tUnits" maxlength="30">
+        <label class="f" for="tSide">Side panel title</label><input type="text" id="tSide" maxlength="30">
+        <label class="f" for="tOpen">"Open in new tab" link text</label><input type="text" id="tOpen" maxlength="40">
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Icons -->
+  <section class="step" data-step="icons" data-title="Icons">
+    <h2>Navbar icons</h2>
+    <p class="lead">These icons are drawn in your colours and saved as image files in this folder. Use them for custom navbar links (Brightspace asks for an image when you make a link) or anywhere in your course.</p>
+    <div class="row">
+      <label class="f" for="sIconStyle" style="margin:0">Style</label>
+      <select id="sIconStyle" style="max-width:260px">
+        <option value="duotone">Two colours (main + accent)</option>
+        <option value="mono">Main colour only</option>
+        <option value="light">White + accent (for dark bars)</option>
+      </select>
+      <button class="btn" id="bIconsAll">Select all</button><button class="btn" id="bIconsNone">Select none</button>
+    </div>
+    <p class="hint">Each card shows the icon on white and on your main colour.</p>
+    <div class="icons" id="iconGrid"></div>
+  </section>
+
+  <!-- 6. Preview -->
+  <section class="step" data-step="preview" data-title="Preview">
+    <h2>Preview</h2>
+    <p class="lead">Top: roughly how the Brightspace bar looks with your theme. Below: the real portal on this course, using your unsaved settings. Changes you make on other steps show here straight away.</p>
+    <div class="mock" id="mock">
+      <div class="top"><img id="mockLogo" alt=""><b id="mockCourse">Course</b></div>
+      <div class="nav" id="mockNav"></div>
+    </div>
+    <iframe class="frame" id="pFrame" title="Portal preview"></iframe>
+  </section>
+
+  <!-- 7. Install -->
+  <section class="step" data-step="install" data-title="Save and finish">
+    <h2>Save and finish</h2>
+    <p class="lead">Saving writes the files below into this folder of your course. A few last steps have to be done in Brightspace's own screens; the list underneath walks you through them with the exact values to use.</p>
+    <h3>Files to save</h3>
+    <div class="card files" id="fileList"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="bSave">Save to this course</button><span id="saveState" class="hint"></span></div>
+    <div class="log" id="log" hidden></div>
+    <h3>Finish in Brightspace</h3>
+    <ol class="todo" id="todo"></ol>
+  </section>
+
+  <div class="footer"><button class="btn" id="bBack">← Back</button><button class="btn primary" id="bNext">Next →</button></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+/* Portal setup wizard and settings console.
+   Writes portal-config.json, the logo files and icons into the folder this page is in, using the
+   teacher's own Brightspace login. Nothing here is specific to one teacher, school or board. */
+const TOOL_VERSION = '0.6';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LP = '/d2l/api/lp/1.64', LE = '/d2l/api/le/1.100';
+const get = p => fetch(p, { credentials: 'include' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+
+/* ---------- Where am I? ---------- */
+const pathMatch = location.pathname.match(/^\/content\/enforced\/(\d+)-([^/]+)\/(.*\/)?[^/]*$/);
+const ou = pathMatch && pathMatch[1];
+const folder = pathMatch ? decodeURIComponent(pathMatch[3] || '') : '';          // e.g. "portal/"
+const folderUrl = pathMatch ? location.origin + location.pathname.replace(/[^/]*$/, '') : '';
+
+/* ---------- Defaults: same shape as the portal's ---------- */
+const DEFAULT_CONFIG = {
+  schemaVersion: 1,
+  brand: { name: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
+  colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
+  layout: { leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
+  panels: { due: true, announcements: true, stats: true },
+  labels: { units: 'Units', side: 'This course', openNewTab: 'Open in new tab ↗' },
+  icons: { style: 'duotone', selected: ['content', 'communication', 'assessments', 'grades', 'progress', 'quickeval', 'editcourse', 'portal'] }
+};
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+function merge(base, over) {
+  const out = Array.isArray(base) ? [...base] : { ...base };
+  if (!isObj(over)) return out;
+  for (const k of Object.keys(over)) out[k] = isObj(base[k]) && isObj(over[k]) ? merge(base[k], over[k]) : over[k];
+  return out;
+}
+let cfg = merge(DEFAULT_CONFIG, {});
+let savedCfg = null;            // what is on the server now
+let markAsset = null;           // { name, type, blob, svgText?, dataUrl } for a new or loaded mark
+let dirty = false;
+
+/* ---------- Colour helpers ---------- */
+const HEX = /^#[0-9a-f]{6}$/i;
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lum = h => { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const sat = h => { const [r, g, b] = rgb(h).map(v => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
+
+/* ---------- Icon set: shapes on a 24 × 24 grid; "main" uses the main colour, "detail" the accent ---------- */
+const ICONS = [
+  { id: 'content', label: 'Content', main: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/>', detail: '<path d="M9 12.5h7M9 16h5"/>' },
+  { id: 'communication', label: 'Communication', main: '<rect x="3" y="5.5" width="18" height="13" rx="2"/>', detail: '<path d="M3.5 7l8.5 6 8.5-6"/>' },
+  { id: 'assessments', label: 'Assessments', main: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 3.5h6v3H9z"/>', detail: '<path d="M9 13.5l2 2 4-4.5"/>' },
+  { id: 'grades', label: 'Grades', main: '<circle cx="12" cy="9.5" r="6"/><path d="M8.5 14.5L7 21l5-2.5 5 2.5-1.5-6.5"/>', detail: '<path d="M12 6.8l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.9l2-.3z"/>' },
+  { id: 'progress', label: 'Class Progress', main: '<path d="M4 3.5v17h17"/>', detail: '<path d="M7.5 15.5l4-4.5 3 3 5-6"/>' },
+  { id: 'quickeval', label: 'Quick Eval', main: '<path d="M3.5 13.5l2.5-8h12l2.5 8v6h-17z"/><path d="M3.5 13.5H9l1 2h4l1-2h5.5"/>', detail: '<path d="M9.5 9l1.8 1.8L15 7.2"/>' },
+  { id: 'editcourse', label: 'Edit Course', main: '<path d="M11 4.5H5.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V13"/>', detail: '<path d="M17.5 3.5l3 3-8.5 8.5H9v-3z"/>' },
+  { id: 'portal', label: 'Course Portal', main: '<rect x="3" y="4" width="18" height="16" rx="2"/>', detail: '<path d="M8.5 4v16M15.5 4v16"/>' },
+  { id: 'calendar', label: 'Calendar', main: '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>', detail: '<path d="M8 13.5h3v3H8z"/>' },
+  { id: 'classlist', label: 'Classlist', main: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5"/>', detail: '<circle cx="16.5" cy="9" r="2.5"/><path d="M16.5 14c2.2 0 3.6 1.4 4.2 4"/>' },
+  { id: 'dropbox', label: 'Assignments', main: '<path d="M3.5 14v5.5h17V14"/>', detail: '<path d="M12 4v10M8 10l4 4 4-4"/>' },
+  { id: 'quizzes', label: 'Quizzes', main: '<circle cx="12" cy="12" r="8.5"/>', detail: '<path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.6v.6M12 16.9v.2"/>' },
+  { id: 'discussions', label: 'Discussions', main: '<path d="M3.5 5h17v11h-9.5l-4.5 3.5V16h-3z"/>', detail: '<path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>' },
+  { id: 'news', label: 'Announcements', main: '<path d="M3.5 10v4h3l7.5 4.5v-13L6.5 10z"/>', detail: '<path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10"/>' },
+  { id: 'home', label: 'Course Home', main: '<path d="M3.5 11L12 4l8.5 7v9.5h-17z"/>', detail: '<path d="M10 20.5V15h4v5.5"/>' },
+  { id: 'meet', label: 'Video Meeting', main: '<rect x="3" y="6.5" width="12.5" height="11" rx="2"/>', detail: '<path d="M15.5 10.5l5.5-3v9l-5.5-3"/>' }
+];
+function iconSvg(ic, style, size = 48) {
+  const p = cfg.colors.primary, a = cfg.colors.accent;
+  const main = style === 'light' ? '#ffffff' : p, detail = style === 'mono' ? p : a;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>${esc(ic.label)}</title><g stroke="${main}">${ic.main}</g><g stroke="${detail}">${ic.detail}</g></svg>`;
+}
+const svgUrl = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+
+/* ---------- Mark handling: keep SVGs safe and pull out their colours ---------- */
+function cleanSvg(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) throw new Error('That file is not a readable SVG.');
+  doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => [...n.attributes].forEach(at => {
+    const v = at.value.trim().toLowerCase();
+    if (/^on/i.test(at.name) || ((at.name === 'href' || at.name.endsWith(':href')) && !v.startsWith('#') && !v.startsWith('data:image/'))) n.removeAttribute(at.name);
+  }));
+  if (!root.getAttribute('viewBox')) {
+    const w = parseFloat(root.getAttribute('width')) || 100, h = parseFloat(root.getAttribute('height')) || 100;
+    root.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  }
+  return new XMLSerializer().serializeToString(root);
+}
+function svgColours(text) {
+  const counts = {};
+  (text.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).forEach(c => {
+    if (c.length === 4) c = '#' + [...c.slice(1)].map(x => x + x).join('');
+    c = c.toLowerCase(); counts[c] = (counts[c] || 0) + 1;
+  });
+  return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+}
+function rasterColours(img) {
+  const c = document.createElement('canvas'), n = 64; c.width = c.height = n;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data, buckets = {};
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 200) continue;
+    const r = d[i] >> 4, g = d[i + 1] >> 4, b = d[i + 2] >> 4, key = (r << 8) | (g << 4) | b;
+    const k = buckets[key] || (buckets[key] = { n: 0, r: 0, g: 0, b: 0 }); k.n++; k.r += d[i]; k.g += d[i + 1]; k.b += d[i + 2];
+  }
+  return Object.values(buckets).filter(k => k.n > 6).sort((a, b) => b.n - a.n)
+    .map(k => toHex(k.r / k.n, k.g / k.n, k.b / k.n)).filter(h => lum(h) < .9).slice(0, 8);
+}
+const readAs = (file, how) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r[how](file); });
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Could not read that image.')); i.src = src; });
+
+async function useMarkFile(file) {
+  const isSvg = /svg/.test(file.type) || /\.svg$/i.test(file.name);
+  if (file.size > 2e6) throw new Error('Please use a mark under 2 MB.');
+  if (isSvg) {
+    const svgText = cleanSvg(await readAs(file, 'readAsText'));
+    markAsset = { name: 'brand-mark.svg', type: 'image/svg+xml', svgText, dataUrl: svgUrl(svgText), blob: new Blob([svgText], { type: 'image/svg+xml' }), fresh: true };
+    showColours(svgColours(svgText));
+  } else {
+    const dataUrl = await readAs(file, 'readAsDataURL');
+    const img = await loadImg(dataUrl);
+    const ext = /png/.test(file.type) ? 'png' : 'jpg';
+    markAsset = { name: 'brand-mark.' + ext, type: file.type, dataUrl, blob: file, w: img.naturalWidth, h: img.naturalHeight, fresh: true };
+    showColours(rasterColours(img));
+  }
+  cfg.brand.mark = markAsset.name;
+  $('markInfo').textContent = `${file.name} · will be saved as ${markAsset.name}`;
+  changed();
+}
+async function loadExistingMark() {
+  if (!cfg.brand.mark) return;
+  try {
+    const r = await fetch(cfg.brand.mark + '?v=' + (cfg.brand.version || 0), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const blob = await r.blob();
+    if (/\.svg$/i.test(cfg.brand.mark)) {
+      const svgText = cleanSvg(await blob.text());
+      markAsset = { name: cfg.brand.mark, type: 'image/svg+xml', svgText, dataUrl: svgUrl(svgText), blob, fresh: false };
+      showColours(svgColours(svgText));
+    } else {
+      const dataUrl = await readAs(blob, 'readAsDataURL'); const img = await loadImg(dataUrl);
+      markAsset = { name: cfg.brand.mark, type: blob.type, dataUrl, blob, w: img.naturalWidth, h: img.naturalHeight, fresh: false };
+      showColours(rasterColours(img));
+    }
+    $('markInfo').textContent = `Using ${cfg.brand.mark} from this folder. Choose a file to replace it.`;
+  } catch (e) { $('markInfo').innerHTML = `<span class="err">Settings name ${esc(cfg.brand.mark)}, but it is not in this folder yet. Upload your mark.</span>`; markAsset = null; }
+}
+function showColours(list) {
+  const el = $('markColours');
+  if (!list.length) { el.innerHTML = '<span class="hint">No colours found.</span>'; return; }
+  el.innerHTML = list.slice(0, 10).map(c => `<button class="chip" style="background:${c}" data-c="${c}" title="${c}: click for main colour, right click for accent" aria-label="Colour ${c}"></button>`).join('');
+  el.querySelectorAll('.chip').forEach(b => {
+    b.onclick = () => { cfg.colors.primary = b.dataset.c; syncSwatches(); changed(); toast('Main colour set to ' + b.dataset.c); };
+    b.oncontextmenu = e => { e.preventDefault(); cfg.colors.accent = b.dataset.c; syncSwatches(); changed(); toast('Accent set to ' + b.dataset.c); };
+  });
+}
+
+/* ---------- Theme logo (260 × 60) built from the mark and name ---------- */
+function measure(text, px) {
+  const c = measure.c || (measure.c = document.createElement('canvas').getContext('2d'));
+  c.font = `700 ${px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+  return c.measureText(text).width + text.length * px * .09;     // letter-spacing ≈ .09em
+}
+function buildLogo() {
+  const W = 260, H = 60, name = (cfg.brand.name || '').trim().toUpperCase();
+  const layout = cfg.brand.logoLayout || 'mark+name';
+  let parts = '', x = 0;
+  if (markAsset && layout !== 'name') {
+    if (markAsset.svgText) {
+      const doc = new DOMParser().parseFromString(markAsset.svgText, 'image/svg+xml').documentElement;
+      const vb = doc.getAttribute('viewBox');
+      parts += `<svg x="2" y="2.5" width="55" height="55" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${doc.innerHTML}</svg>`;
+    } else {
+      parts += `<image x="2" y="2.5" width="55" height="55" preserveAspectRatio="xMidYMid meet" href="${markAsset.dataUrl}"/>`;
+    }
+    x = 64;
+  }
+  if (name && layout !== 'mark') {
+    const room = W - x - 4; let px = 27;
+    while (px > 12 && measure(name, px) > room) px -= 1;
+    parts += `<text x="${x}" y="${30 + px * .36}" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="${px}" font-weight="700" letter-spacing="${(px * .09).toFixed(1)}" fill="${cfg.colors.primary}">${esc(name)}</text>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(cfg.brand.name || 'Logo')}"><title>${esc(cfg.brand.name || 'Logo')}</title>${parts}</svg>`;
+}
+
+/* ---------- Steps ---------- */
+const STEPS = [...document.querySelectorAll('section.step')];
+let current = 0;
+function renderNav() {
+  $('steps').innerHTML = `<div class="mode">${savedCfg ? 'Editing saved settings' : 'New setup'}</div>` + STEPS.map((s, i) =>
+    `<button data-i="${i}" ${i === current ? 'aria-current="step"' : ''}><span class="n">${i + 1}</span>${esc(s.dataset.title)}</button>`).join('');
+  $('steps').querySelectorAll('button').forEach(b => b.onclick = () => go(+b.dataset.i));
+}
+function go(i) {
+  current = Math.max(0, Math.min(STEPS.length - 1, i));
+  STEPS.forEach((s, j) => s.classList.toggle('on', j === current));
+  $('bBack').disabled = current === 0;
+  $('bNext').textContent = current === STEPS.length - 1 ? 'Done' : 'Next →';
+  $('bNext').hidden = current === STEPS.length - 1;
+  renderNav();
+  const name = STEPS[current].dataset.step;
+  if (name === 'preview') loadPreview();
+  if (name === 'install') renderInstall();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('bBack').onclick = () => go(current - 1);
+$('bNext').onclick = () => go(current + 1);
+
+/* ---------- Form <-> settings ---------- */
+function syncSwatches() {
+  document.querySelectorAll('.swatch').forEach(w => {
+    const k = w.dataset.key, v = cfg.colors[k];
+    w.querySelector('input[type=color]').value = v; w.querySelector('input[type=text]').value = v.toUpperCase();
+  });
+}
+document.querySelectorAll('.swatch').forEach(w => {
+  const k = w.dataset.key;
+  w.innerHTML = `<input type="color" aria-label="${k} colour picker"><input type="text" aria-label="${k} colour hex" maxlength="7" spellcheck="false">`;
+  const [pick, txt] = w.querySelectorAll('input');
+  pick.oninput = () => { cfg.colors[k] = pick.value; txt.value = pick.value.toUpperCase(); changed(); };
+  txt.onchange = () => { let v = txt.value.trim(); if (!v.startsWith('#')) v = '#' + v;
+    if (HEX.test(v)) { cfg.colors[k] = v.toLowerCase(); pick.value = v; changed(); } else { txt.value = cfg.colors[k].toUpperCase(); toast('Use a 6-digit hex colour, like #0B2341'); } };
+});
+$('bSwap').onclick = () => { [cfg.colors.primary, cfg.colors.accent] = [cfg.colors.accent, cfg.colors.primary]; syncSwatches(); changed(); };
+
+const bind = (id, get, set, ev = 'input') => { $(id).addEventListener(ev, () => { set($(id)); changed(); }); fills.push(() => get($(id))); };
+const fills = [];
+bind('iName', e => e.value = cfg.brand.name, e => cfg.brand.name = e.value);
+bind('sLayout', e => e.value = cfg.brand.logoLayout, e => cfg.brand.logoLayout = e.value, 'change');
+bind('cHeaderMark', e => e.checked = cfg.brand.showMarkInHeader !== false, e => cfg.brand.showMarkInHeader = e.checked, 'change');
+bind('sLeft', e => e.value = cfg.layout.left, e => cfg.layout.left = e.value, 'change');
+bind('sRight', e => e.value = cfg.layout.right, e => cfg.layout.right = e.value, 'change');
+bind('rLeftW', e => { e.value = cfg.layout.leftWidth; $('vLeftW').textContent = e.value; }, e => { cfg.layout.leftWidth = +e.value; $('vLeftW').textContent = e.value; });
+bind('rRightW', e => { e.value = cfg.layout.rightWidth; $('vRightW').textContent = e.value; }, e => { cfg.layout.rightWidth = +e.value; $('vRightW').textContent = e.value; });
+bind('nZmin', e => e.value = cfg.layout.zoomMin, e => cfg.layout.zoomMin = Math.max(25, Math.min(100, +e.value || 50)), 'change');
+bind('nZmax', e => e.value = cfg.layout.zoomMax, e => cfg.layout.zoomMax = Math.max(150, Math.min(500, +e.value || 300)), 'change');
+bind('cDue', e => e.checked = cfg.panels.due !== false, e => cfg.panels.due = e.checked, 'change');
+bind('cNews', e => e.checked = cfg.panels.announcements !== false, e => cfg.panels.announcements = e.checked, 'change');
+bind('cStats', e => e.checked = cfg.panels.stats !== false, e => cfg.panels.stats = e.checked, 'change');
+bind('tUnits', e => e.value = cfg.labels.units, e => cfg.labels.units = e.value);
+bind('tSide', e => e.value = cfg.labels.side, e => cfg.labels.side = e.value);
+bind('tOpen', e => e.value = cfg.labels.openNewTab, e => cfg.labels.openNewTab = e.value);
+bind('sIconStyle', e => e.value = cfg.icons.style, e => cfg.icons.style = e.value, 'change');
+function fillForm() { fills.forEach(f => f()); syncSwatches(); }
+
+$('fMark').onchange = async () => { const f = $('fMark').files[0]; if (!f) return; try { await useMarkFile(f); } catch (e) { $('markInfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+$('bIconsAll').onclick = () => { cfg.icons.selected = ICONS.map(i => i.id); changed(); };
+$('bIconsNone').onclick = () => { cfg.icons.selected = []; changed(); };
+
+/* ---------- Everything that redraws when a setting changes ---------- */
+function changed(markDirty = true) {
+  if (markDirty) dirty = true;
+  const r = document.documentElement.style;
+  r.setProperty('--primary', cfg.colors.primary); r.setProperty('--accent', cfg.colors.accent);
+  const logo = buildLogo();
+  $('pLogo').src = svgUrl(logo); $('mockLogo').src = svgUrl(logo);
+  $('hMark').hidden = !markAsset; if (markAsset) $('hMark').src = markAsset.dataUrl;
+  renderContrast(); renderIcons(); renderMock();
+  const frame = $('pFrame');
+  try { sessionStorage.setItem('portalPreviewConfig', JSON.stringify(previewConfig())); } catch (e) {}
+  if (frame.contentWindow && frame.dataset.loaded) frame.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin);
+}
+function previewConfig() { return merge(cfg, { brand: { mark: markAsset ? markAsset.dataUrl : '', version: 0 } }); }
+function renderContrast() {
+  const c = cfg.colors, rows = [];
+  const line = (r, need, text) => { const cls = r >= need ? 'ok' : (r >= need * .75 ? 'warn' : 'bad'); rows.push(`<div class="status"><span class="dot ${cls}"></span><span>${text}: <span class="ratio">${r.toFixed(1)}</span> ${r >= need ? '' : '(aim for ' + need + ')'}</span></div>`); };
+  const white = ratio('#ffffff', c.primary), black = ratio('#000000', c.primary);
+  line(Math.max(white, black), 4.5, `Navbar text on the main colour (${white >= black ? 'white' : 'dark'} text)`);
+  line(ratio(c.primary, c.surface), 4.5, 'Main colour as link text on white');
+  line(ratio(c.accent, c.surface), 3, 'Accent as lines and controls on white');
+  line(ratio(c.text, c.background), 4.5, 'Body text on the page background');
+  const accTxt = ratio(c.accent, c.surface);
+  rows.push(`<div class="hint" style="margin-top:8px">In the Brightspace theme, choose <b>${white >= black ? 'Light' : 'Dark'} Foreground</b> for the main colour.${accTxt < 4.5 ? ' The accent is too light for text, so the portal only uses it for lines and highlights.' : ''}</div>`);
+  $('contrast').innerHTML = rows.join('');
+}
+function renderIcons() {
+  const sel = new Set(cfg.icons.selected), style = cfg.icons.style;
+  $('iconGrid').innerHTML = ICONS.map(ic => `<div class="icon">
+      <div class="pair"><span><img alt="" src="${svgUrl(iconSvg(ic, style))}"></span><span><img alt="" src="${svgUrl(iconSvg(ic, style === 'duotone' || style === 'mono' ? 'light' : style))}"></span></div>
+      <label><input type="checkbox" data-id="${ic.id}" ${sel.has(ic.id) ? 'checked' : ''}> ${esc(ic.label)}</label></div>`).join('');
+  $('iconGrid').querySelectorAll('input').forEach(b => b.onchange = () => {
+    const s = new Set(cfg.icons.selected); b.checked ? s.add(b.dataset.id) : s.delete(b.dataset.id);
+    cfg.icons.selected = ICONS.map(i => i.id).filter(id => s.has(id)); dirty = true;
+  });
+}
+function renderMock() {
+  const c = cfg.colors, fg = ratio('#ffffff', c.primary) >= ratio('#000000', c.primary) ? '#ffffff' : '#1f2933';
+  $('mockNav').style.background = c.primary; $('mockNav').style.color = fg;
+  $('mockNav').innerHTML = ['Content', 'Communication ⌄', 'Assessments ⌄', 'Class Progress', 'Quick Eval', 'Edit Course', 'Course Portal'].map(t => `<span>${t}</span>`).join('');
+}
+function loadPreview() {
+  const f = $('pFrame');
+  try { sessionStorage.setItem('portalPreviewConfig', JSON.stringify(previewConfig())); } catch (e) {}
+  if (!f.dataset.loaded) {
+    f.onload = () => { f.dataset.loaded = '1'; f.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin); };
+    f.src = 'course-portal.html?preview=1';
+  } else f.contentWindow.postMessage({ type: 'portal-config', config: previewConfig() }, location.origin);
+}
+
+/* ---------- Upload into this folder (same three steps Brightspace's own uploader uses) ---------- */
+async function uploadFile(name, blob, type) {
+  const token = localStorage.getItem('XSRF.Token');
+  const data = await blob.arrayBuffer(), size = data.byteLength;
+  const start = await fetch(`${LP}/${ou}/managefiles/file/upload`, { method: 'POST', credentials: 'include',
+    headers: { 'X-Csrf-Token': token, 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), 'X-Upload-File-Name': name } });
+  const up = new URL(start.url).pathname, key = up.split('/').pop();
+  if (!/\/d2l\/upload\//.test(up)) throw new Error('upload could not start (' + start.status + ')');
+  const put = await fetch(up, { method: 'POST', credentials: 'include', headers: { 'X-Csrf-Token': token, 'Content-Type': type, 'Content-Range': `bytes 0-${size - 1}/${size}` }, body: data });
+  if (!put.ok) throw new Error('sending failed (' + put.status + ')');
+  const save = await fetch(`${LP}/${ou}/managefiles/file/save?overwriteFile=true`, { method: 'POST', credentials: 'include',
+    headers: { 'X-Csrf-Token': token, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'fileKey=' + encodeURIComponent(key) + '&relativePath=' + encodeURIComponent(folder) });
+  if (!save.ok) throw new Error(save.status === 403 ? 'no permission to save files in this course' : 'saving failed (' + save.status + ')');
+}
+
+function plannedFiles() {
+  const list = [{ name: 'portal-config.json', why: 'your settings (always saved)', fixed: true }];
+  if (markAsset && (markAsset.fresh || !savedCfg)) list.push({ name: markAsset.name, why: 'your mark' });
+  list.push({ name: 'brand-logo.svg', why: '260 × 60 logo for the Brightspace theme' });
+  cfg.icons.selected.forEach(id => list.push({ name: `icon-${id}.svg`, why: ICONS.find(i => i.id === id).label + ' icon', group: 'icons' }));
+  return list;
+}
+function renderInstall() {
+  const files = plannedFiles();
+  $('fileList').innerHTML = `<div class="hint" style="margin-bottom:6px">Saving into <code>${esc('/' + (folder || ''))}</code> in this course's files. Files with the same name are replaced.</div>` +
+    files.map((f, i) => `<label><input type="checkbox" data-i="${i}" ${f.fixed ? 'checked disabled' : 'checked'}> <code>${esc(f.name)}</code> <span class="hint">${esc(f.why)}</span></label>`).join('');
+  renderTodo();
+}
+function renderTodo() {
+  const c = cfg.colors, fg = ratio('#ffffff', c.primary) >= ratio('#000000', c.primary) ? 'Light Foreground' : 'Dark Foreground';
+  const portalUrl = folderUrl + 'course-portal.html';
+  const cp = v => `<span class="copy" data-copy="${esc(v)}" title="Click to copy">${esc(v)}</span>`;
+  $('todo').innerHTML = `
+    <li><b>Make the theme.</b> Open <a href="/d2l/lp/navbars/${ou}/themes/list" target="_blank">Navigation &amp; Themes → Themes</a> and choose <b>Create Theme</b>.
+      Name: ${cp((cfg.brand.name || 'My') + ' theme')}. Logo: <b>Choose Existing</b> → Course Offering Files → ${cp((folder || '') + 'brand-logo.svg')}.
+      Primary colour: <b>Choose colors</b> → ${cp(c.primary.toUpperCase())} with <b>${fg}</b>. Accent: <b>Choose a color</b> → ${cp(c.accent.toUpperCase())}. Save and Close.
+      <div class="hint">Brightspace keeps its own copy of the logo. If you change your logo here later, edit the theme, remove the logo and choose it again.</div></li>
+    <li><b>Make the portal link.</b> In <a href="/d2l/lp/navbars/${ou}/list" target="_blank">Navigation &amp; Themes</a> open the <b>Custom Links</b> tab and create a link.
+      Name: ${cp('Course Portal')}. URL: ${cp(portalUrl)}. Behaviour: <b>Same window</b>.
+      ${cfg.icons.selected.includes('portal') ? `Icon (optional): ${cp((folder || '') + 'icon-portal.svg')}.` : ''}</li>
+    <li><b>Put it on a navbar.</b> On the <b>Navbars</b> tab, copy the navbar your course uses, give the copy a name, <b>Add Links</b> → your Course Portal link, then <b>Change Theme</b> → your new theme. Save, and set the copy as the <b>Active Navbar</b>.</li>
+    <li><b>Check it.</b> Open the course home: the bar should show your logo and colours, and <b>Course Portal</b> should open the full-width view.
+      Use <b>View as Student</b> to see what students get.</li>
+    <li><b>To undo:</b> set the Active Navbar back to the one you copied. Your files and settings stay in this folder until you delete them.</li>`;
+  $('todo').querySelectorAll('.copy').forEach(s => s.onclick = () => { navigator.clipboard.writeText(s.dataset.copy).then(() => toast('Copied')); });
+}
+
+$('bSave').onclick = async () => {
+  const files = plannedFiles(), boxes = [...$('fileList').querySelectorAll('input')];
+  const chosen = files.filter((f, i) => boxes[i] && boxes[i].checked);
+  const log = $('log'); log.hidden = false; log.textContent = '';
+  const say = m => { log.textContent += m + '\n'; log.scrollTop = 1e9; };
+  $('bSave').disabled = true; $('saveState').textContent = 'Saving…';
+  let failed = 0;
+  const now = new Date().toISOString();
+  const out = merge(cfg, { brand: { version: Date.now(), logo: 'brand-logo.svg', mark: markAsset ? markAsset.name : '' },
+    meta: { savedAt: now, savedBy: (window.me && `${me.FirstName} ${me.LastName}`) || '', tool: 'portal-setup ' + TOOL_VERSION } });
+  for (const f of chosen) {
+    try {
+      if (f.name === 'portal-config.json') continue;   // last, once everything it points at exists
+      if (markAsset && f.name === markAsset.name) await uploadFile(f.name, markAsset.blob, markAsset.type);
+      else if (f.name === 'brand-logo.svg') await uploadFile(f.name, new Blob([buildLogo()], { type: 'image/svg+xml' }), 'image/svg+xml');
+      else if (f.group === 'icons') { const ic = ICONS.find(i => 'icon-' + i.id + '.svg' === f.name);
+        await uploadFile(f.name, new Blob([iconSvg(ic, cfg.icons.style, 48)], { type: 'image/svg+xml' }), 'image/svg+xml'); }
+      say('✓ ' + f.name);
+    } catch (e) { failed++; say('✗ ' + f.name + ': ' + e.message); }
+  }
+  try {
+    await uploadFile('portal-config.json', new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), 'application/json');
+    say('✓ portal-config.json'); cfg = out; savedCfg = out; if (markAsset) markAsset.fresh = false; dirty = false;
+  } catch (e) { failed++; say('✗ portal-config.json: ' + e.message); }
+  $('bSave').disabled = false;
+  $('saveState').innerHTML = failed ? `<span class="err">${failed} file(s) did not save. See the list.</span>` : 'Saved. The portal now uses these settings.';
+  renderNav(); renderInstall();
+};
+
+/* ---------- Start step: checks, import, export ---------- */
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('bExport').onclick = () => download('portal-config.json', JSON.stringify(cfg, null, 2));
+$('bImport').onclick = () => $('fImport').click();
+$('fImport').onchange = async () => {
+  const f = $('fImport').files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!isObj(j) || !isObj(j.colors)) throw new Error('This does not look like a portal settings file.');
+    const keepMark = cfg.brand.mark;
+    cfg = merge(DEFAULT_CONFIG, j); delete cfg.meta;
+    cfg.brand.mark = markAsset ? markAsset.name : keepMark;
+    fillForm(); changed(); toast('Settings imported. Check your logo on the next step.');
+  } catch (e) { toast(e.message); }
+  $('fImport').value = '';
+};
+$('bFresh').onclick = () => {
+  if (dirty && !confirm('Start again from the default settings? Your unsaved changes here will be lost.')) return;
+  cfg = merge(DEFAULT_CONFIG, {}); markAsset = null; $('markInfo').textContent = 'No mark yet.'; $('markColours').innerHTML = '<span class="hint">Upload a mark to see its colours.</span>';
+  fillForm(); changed(); go(1);
+};
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+async function init() {
+  const checks = [];
+  const line = (cls, html) => checks.push(`<div class="status"><span class="dot ${cls}"></span><span>${html}</span></div>`);
+  const show = () => $('checks').innerHTML = checks.join('');
+  if (!ou) {
+    line('bad', 'This page has to be opened from your course files. Upload the toolkit files into a folder in <b>Course Admin → Manage Files</b> (for example a folder called <code>portal</code>), then open <code>portal-setup.html</code> from there.');
+    show(); $('hCourse').textContent = 'Not inside a course'; fillForm(); changed(false); go(0); return;
+  }
+  try {
+    const [course, me, access] = await Promise.all([get(`${LP}/courses/${ou}`), get(`${LP}/users/whoami`), get(`${LP}/enrollments/myenrollments/${ou}/access`)]);
+    window.me = me;
+    const role = (access.Access && access.Access.ClasslistRoleName) || '';
+    $('hCourse').innerHTML = `${esc(course.Name)}<br><span style="font-size:.8rem">${esc(me.FirstName)} ${esc(me.LastName)} · ${esc(role.replace(/^_/, ''))}</span>`;
+    $('mockCourse').textContent = course.Name;
+    line('ok', `Course: <b>${esc(course.Name)}</b>. Files go in <code>/${esc(folder)}</code>.`);
+    line(/teacher|instructor|editor|designer/i.test(role) ? 'ok' : 'warn', /teacher|instructor|editor|designer/i.test(role)
+      ? 'You can edit this course.' : `Your role here is ${esc(role || 'unknown')}. Saving needs permission to manage files.`);
+  } catch (e) { line('bad', 'Could not read the course: ' + esc(e.message)); }
+  try {
+    const r = await fetch('course-portal.html', { method: 'HEAD', cache: 'no-store' });
+    line(r.ok ? 'ok' : 'bad', r.ok ? '<code>course-portal.html</code> is in this folder.' : '<code>course-portal.html</code> is missing from this folder. Upload it next to this page.');
+  } catch (e) {}
+  try {
+    const r = await fetch('portal-config.json', { cache: 'no-store' });
+    if (r.ok) {
+      savedCfg = await r.json(); cfg = merge(DEFAULT_CONFIG, savedCfg);
+      const m = savedCfg.meta || {};
+      line('ok', `Saved settings found${m.savedAt ? ', last saved ' + new Date(m.savedAt).toLocaleString() : ''}${m.savedBy ? ' by ' + esc(m.savedBy) : ''}. Pick any step on the left to change them.`);
+      $('startTitle').textContent = 'Portal settings';
+    } else line('', 'No settings saved yet. The steps on the left will walk you through it.');
+  } catch (e) { line('', 'No settings saved yet.'); }
+  show(); fillForm(); await loadExistingMark(); changed(false); go(0);
+}
+init();
+</script>
+</body>
+</html>

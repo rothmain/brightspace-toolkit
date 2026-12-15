@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="440 395 1050 1140" role="img" aria-label="Rothmain logo">
+  <title>Rothmain</title>
+  <g fill="none" stroke="#0B2341" stroke-width="36" stroke-linecap="butt">
+    <!-- outer frame -->
+    <path d="M582 688 L793 565"/><path d="M1348 688 L1137 565"/>
+    <path d="M530 768 V1162"/><path d="M1400 768 V1162"/>
+    <path d="M582 1242 L915 1435"/><path d="M1348 1242 L1015 1435"/>
+    <!-- spokes toward the centre -->
+    <path d="M580 742 L712 818"/><path d="M1350 742 L1218 818"/>
+    <path d="M580 1188 L712 1112"/><path d="M1350 1188 L1218 1112"/>
+    <path d="M965 1413 V1262"/>
+  </g>
+  <!-- nodes -->
+  <g fill="none" stroke="#0B2341" stroke-width="36">
+    <circle cx="530" cy="715" r="52"/><circle cx="1400" cy="715" r="52"/>
+    <circle cx="530" cy="1215" r="52"/><circle cx="1400" cy="1215" r="52"/>
+    <circle cx="965" cy="1465" r="52"/>
+  </g>
+  <!-- power ring -->
+  <path d="M1040 715 A261 261 0 1 1 890 715 L890 809.1 A173 173 0 1 0 1040 809.1 Z" fill="#FA5409"/>
+  <!-- arrow shaft and head -->
+  <path d="M923 548 L825 608 V517 L965 415 L1107 517 V608 L1007 548 V705 H923 Z" fill="#0B2341"/>
+  <path d="M923 705 H1007 V923 A42 42 0 0 1 923 923 Z" fill="#FA5409"/>
+</svg>

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "brand": {
+    "name": "Rothmain",
+    "mark": "brand-mark.svg",
+    "logo": "brand-logo.svg",
+    "logoLayout": "mark+name",
+    "showMarkInHeader": true,
+    "version": 1797374888152
+  },
+  "colors": {
+    "primary": "#0b2341",
+    "accent": "#fa5409",
+    "background": "#f4f6f9",
+    "surface": "#ffffff",
+    "text": "#1f2933"
+  },
+  "layout": {
+    "leftWidth": 352,
+    "rightWidth": 384,
+    "left": "pinned",
+    "right": "pinned",
+    "zoomMin": 50,
+    "zoomMax": 300
+  },
+  "panels": {
+    "due": true,
+    "announcements": true,
+    "stats": true
+  },
+  "labels": {
+    "units": "Units",
+    "side": "This course",
+    "openNewTab": "Open in new tab ↗"
+  },
+  "icons": {
+    "style": "duotone",
+    "selected": [
+      "content",
+      "communication",
+      "assessments",
+      "grades",
+      "progress",
+      "quickeval",
+      "editcourse",
+      "portal"
+    ]
+  }
+}

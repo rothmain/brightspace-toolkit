@@ -1,0 +1,20 @@
+# Design principles
+
+The goal is a framework other teachers can use to set up their own courses easily. Every tool in this repo follows these rules.
+
+1. **No hard-coding.** No names, colours, logos, course ids, folder names or URLs belonging to one teacher, school or board. Course and folder come from where the page is running; everything else comes from a settings file.
+2. **Settings file per tool, in the course.** Each tool reads a JSON file next to it (the portal uses `portal-config.json`). Missing settings fall back to neutral defaults, so a tool works before setup.
+3. **A wizard for first setup, and the same wizard as the settings console.** When settings exist, the wizard opens in edit mode and every step can be reached directly. No setting exists that the wizard cannot change.
+4. **Show the result before saving.** Live previews use the real tool with unsaved settings.
+5. **Export and import.** Settings travel as one file, so looks and setups can be shared between teachers.
+6. **Teacher permissions only.** Brightspace's documented API (Valence) with the user's own session and CSRF token. Where Brightspace has no API for a step (themes, navbars, custom links), the wizard gives exact click-by-click steps and values instead of using internal endpoints.
+7. **Safe uploads.** Files from teachers are cleaned before they are saved in the course (for example, scripts are stripped from SVGs).
+8. **Accessible by default.** Contrast checks against the WCAG guidelines, keyboard support, labelled controls.
+9. **Neutral wording.** Text in the tools is written for any teacher in any course.
+
+## Brightspace limits found so far
+
+- Manage Files API can save into existing folders but this tenant's folder-creation route rejects every request format tried, so the teacher makes the folder in Manage Files.
+- Themes copy the logo when saved. Replacing the file in course files does not change the theme.
+- Theme settings: name, logo (≤ 260 × 60, SVG recommended), one primary colour with Light/Dark foreground, one accent colour, logo link. No fonts, bar height or CSS.
+- Custom links: Same window, Same window no navbar, New window/tab.
