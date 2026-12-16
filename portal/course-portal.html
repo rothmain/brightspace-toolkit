@@ -253,7 +253,7 @@
 /* Course portal - runs inside Brightspace with the viewer's own login.
    Nothing about a school or teacher is built in: branding, colours, labels and layout come from
    portal-config.json in the same folder (made with portal-setup.html). Without it, neutral defaults apply. */
-import { applyCourseTitle, applyBrightspaceTheme, setThemePreview, TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
+import { applyCourseTitle, applyBrightspaceTheme, compactBrightspace, setThemePreview, TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
 const ou = courseContext().ou;
 const LE = '/d2l/api/le/1.100', LP = '/d2l/api/lp/1.64';
 const get = p => fetch(p, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
@@ -264,7 +264,7 @@ let cfg, cfgSource;
 function applyConfig(c) {
   cfg = c;
   applyColours(c);
-  try { compactBrightspace(); } catch (e) {}
+  try { compactBrightspace(c); } catch (e) {}
   try { applyCourseTitle(c); } catch (e) {}
   try { applyBrightspaceTheme(c); } catch (e) {}
   const trying = /^theme:/.test(cfgSource || '');
@@ -492,30 +492,6 @@ function hookFrame(f) {
       w.document.addEventListener('click', closeOverlays);
     } catch (e) { /* outside page: no access */ }
   });
-}
-
-/* ---------- Compact Brightspace header (setting: brightspace.compactHeader) ----------
-   The portal runs in Brightspace's own page on the same site, so it can tighten the header and navbar
-   around it: same links and icons, about half the height. Only on the portal page; reloading anything
-   else in Brightspace shows the normal header. */
-function compactBrightspace() {
-  if (cfg.brightspace && cfg.brightspace.compactHeader === false) return;
-  let top; try { if (!window.frameElement) return; top = window.top.document; } catch (e) { return; }
-  const add = (root, id, css) => { if (!root || root.querySelector('#' + id)) return false; const s = top.createElement('style'); s.id = id; s.textContent = css; root.appendChild(s); return true; };
-  let tries = 0;
-  const run = () => {
-    const mh = top.querySelector('d2l-labs-navigation-main-header'), mf = top.querySelector('d2l-labs-navigation-main-footer');
-    if (!mh || !mh.shadowRoot || !mf || !mf.shadowRoot) { if (++tries < 40) setTimeout(run, 250); return; }
-    add(mh.shadowRoot, 'portal-compact', '.d2l-labs-navigation-header-container{height:44px!important;min-height:0!important}');
-    add(mf.shadowRoot, 'portal-compact', '.d2l-labs-navigation-centerer{height:auto!important}:host{min-height:0!important}');
-    add(top.head, 'portal-compact',
-      'd2l-labs-navigation-main-header .d2l-labs-navigation-header-left,d2l-labs-navigation-main-header .d2l-labs-navigation-header-right,' +
-      'd2l-labs-navigation-main-header .d2l-navigation-s-header-logo-area,d2l-labs-navigation-main-header .d2l-navigation-s-course-menu{height:44px!important}' +
-      '.d2l-navigation-s-main-wrapper{height:36px!important;min-height:0!important}' +
-      'd2l-labs-navigation-link-image.d2l-navigation-s-logo{max-height:30px!important}');
-    [50, 500, 1500].forEach(ms => setTimeout(() => { try { window.top.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));
-  };
-  run();
 }
 
 /* ---------- Full screen: just the lesson ----------

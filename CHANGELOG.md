@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27 (2026-12-16)
+
+- Course Admin uses the slimmer Brightspace header too (setting `brightspace.compactHeader`). The code moved into `toolkit-core.js` as `compactBrightspace(cfg)`, shared by both pages.
+
 ## 0.25 (2026-12-16)
 
 - **Themes.** New Theme step in the setup wizard (Course Admin has a Themes link to it): five generic built-in themes, plus school or board themes listed in `themes.json` in the portal folder. **Use** applies a theme to the settings; **Try on my portal** shows it on the real portal and Course Admin pages for that teacher only, for three hours or until **Stop**. Themes can be downloaded and shared as files. See docs/themes.md.

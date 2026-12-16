@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.26';
+export const TOOLKIT_VERSION = '0.27';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -351,3 +351,28 @@ export function applyBrightspaceTheme(cfg) {
   };
   if (logo || top.querySelector('d2l-labs-navigation-link-image[data-official-src]')) swapLogo();
 }
+
+/* ---------- Compact Brightspace header (setting: brightspace.compactHeader) ----------
+   Toolkit pages run in Brightspace's own page on the same site, so it can tighten the header and navbar
+   around it: same links and icons, about half the height. Only on toolkit pages (portal, Course Admin); reloading anything
+   else in Brightspace shows the normal header. */
+export function compactBrightspace(cfg) {
+  if (!cfg || (cfg.brightspace && cfg.brightspace.compactHeader === false)) return;
+  let top; try { if (!window.frameElement) return; top = window.top.document; } catch (e) { return; }
+  const add = (root, id, css) => { if (!root || root.querySelector('#' + id)) return false; const s = top.createElement('style'); s.id = id; s.textContent = css; root.appendChild(s); return true; };
+  let tries = 0;
+  const run = () => {
+    const mh = top.querySelector('d2l-labs-navigation-main-header'), mf = top.querySelector('d2l-labs-navigation-main-footer');
+    if (!mh || !mh.shadowRoot || !mf || !mf.shadowRoot) { if (++tries < 40) setTimeout(run, 250); return; }
+    add(mh.shadowRoot, 'portal-compact', '.d2l-labs-navigation-header-container{height:44px!important;min-height:0!important}');
+    add(mf.shadowRoot, 'portal-compact', '.d2l-labs-navigation-centerer{height:auto!important}:host{min-height:0!important}');
+    add(top.head, 'portal-compact',
+      'd2l-labs-navigation-main-header .d2l-labs-navigation-header-left,d2l-labs-navigation-main-header .d2l-labs-navigation-header-right,' +
+      'd2l-labs-navigation-main-header .d2l-navigation-s-header-logo-area,d2l-labs-navigation-main-header .d2l-navigation-s-course-menu{height:44px!important}' +
+      '.d2l-navigation-s-main-wrapper{height:36px!important;min-height:0!important}' +
+      'd2l-labs-navigation-link-image.d2l-navigation-s-logo{max-height:30px!important}');
+    [50, 500, 1500].forEach(ms => setTimeout(() => { try { window.top.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));
+  };
+  run();
+}
+
