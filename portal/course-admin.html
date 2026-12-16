@@ -53,7 +53,7 @@
 <div class="foot" id="foot"></div>
 
 <script type="module">
-import { TOOLKIT_VERSION, loadConfig, applyColours, onPreview, courseContext, loadCourseTools, arrangeTools, iconById, iconSvg, originalAdminUrl, esc } from './toolkit-core.js';
+import { TOOLKIT_VERSION, applyCourseTitle, loadConfig, applyColours, onPreview, courseContext, loadCourseTools, arrangeTools, iconById, iconSvg, originalAdminUrl, esc } from './toolkit-core.js';
 
 const { ou } = courseContext();
 try { if (window.top !== window) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
@@ -63,7 +63,7 @@ let cfg, source, tools = [], view;
 const uses = (() => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '{}'); } catch (e) { return {}; } })();
 
 function applyConfig(c) {
-  cfg = c; applyColours(c);
+  cfg = c; applyColours(c); try { applyCourseTitle(c); } catch (e) {}
   const a = c.admin, b = c.brand;
   $('title').textContent = a.title || 'Course Admin'; document.title = a.title || 'Course Admin';
   if (b.mark && b.showMarkInHeader !== false) { $('mark').src = b.mark + (b.version ? '?v=' + b.version : ''); $('mark').alt = b.name || ''; $('mark').hidden = false; } else $('mark').hidden = true;

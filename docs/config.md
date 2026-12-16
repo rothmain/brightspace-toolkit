@@ -6,6 +6,7 @@ The portal and the setup wizard share this file. It lives in the same course fol
 {
   "schemaVersion": 1,
   "brand": {
+    "courseTitle": "",   // friendly course name shown at the top on toolkit pages (blank = course code)
     "name": "",                     // text used in the generated theme logo
     "mark": "",                     // icon file in this folder, e.g. "brand-mark.svg" (svg, png or jpg)
     "logo": "",                     // generated 260 × 60 theme logo, "brand-logo.svg"

@@ -121,6 +121,9 @@
     <p class="lead">Your mark is the icon on its own. From it the setup builds a 260 × 60 logo for the Brightspace theme. SVG files stay sharp at every size; PNG or JPG works too.</p>
     <div class="grid2">
       <div>
+        <label class="f" for="iCourseTitle">Friendly course name</label>
+        <input type="text" id="iCourseTitle" maxlength="60" placeholder="e.g. Computer Engineering 12">
+        <div class="hint">Shown at the top of Brightspace in place of the course code, on the portal and Course Admin pages. Leave blank to keep the code.</div>
         <label class="f" for="iName">Name shown in the logo</label>
         <input type="text" id="iName" maxlength="40" placeholder="e.g. Mr. Smith's Science">
         <label class="f" for="fMark">Mark (icon)</label>
@@ -458,6 +461,7 @@ $('bSwap').onclick = () => { [cfg.colors.primary, cfg.colors.accent] = [cfg.colo
 const bind = (id, get, set, ev = 'input') => { $(id).addEventListener(ev, () => { set($(id)); changed(); }); fills.push(() => get($(id))); };
 const fills = [];
 bind('iName', e => e.value = cfg.brand.name, e => cfg.brand.name = e.value);
+bind('iCourseTitle', e => e.value = cfg.brand.courseTitle || '', e => cfg.brand.courseTitle = e.value);
 bind('sLayout', e => e.value = cfg.brand.logoLayout, e => cfg.brand.logoLayout = e.value, 'change');
 bind('cHeaderMark', e => e.checked = cfg.brand.showMarkInHeader !== false, e => cfg.brand.showMarkInHeader = e.checked, 'change');
 bind('sUnitStyle', e => e.value = cfg.layout.unitStyle || 'bands', e => cfg.layout.unitStyle = e.value, 'change');

@@ -247,7 +247,7 @@
 /* Course portal - runs inside Brightspace with the viewer's own login.
    Nothing about a school or teacher is built in: branding, colours, labels and layout come from
    portal-config.json in the same folder (made with portal-setup.html). Without it, neutral defaults apply. */
-import { TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
+import { applyCourseTitle, TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
 const ou = courseContext().ou;
 const LE = '/d2l/api/le/1.100', LP = '/d2l/api/lp/1.64';
 const get = p => fetch(p, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
@@ -259,6 +259,7 @@ function applyConfig(c) {
   cfg = c;
   applyColours(c);
   try { compactBrightspace(); } catch (e) {}
+  try { applyCourseTitle(c); } catch (e) {}
   document.body.dataset.unitStyle = (c.layout && c.layout.unitStyle) || 'bands';
   const mark = document.getElementById('mark'), b = c.brand || {};
   if (b.mark && b.showMarkInHeader !== false) { mark.src = b.mark + (b.version ? '?v=' + b.version : ''); mark.alt = b.name || ''; mark.hidden = false; }

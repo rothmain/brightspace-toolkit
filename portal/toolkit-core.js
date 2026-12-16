@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.21';
+export const TOOLKIT_VERSION = '0.22';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -16,7 +16,7 @@ export const ADMIN_GROUPS = [
 ];
 export const DEFAULT_CONFIG = {
   schemaVersion: 1,
-  brand: { name: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
+  brand: { name: '', courseTitle: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
   colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
   layout: { unitStyle: 'bands', leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
   panels: { due: true, announcements: true, stats: true, completion: true },
@@ -201,4 +201,23 @@ export function arrangeTools(tools, adminCfg) {
   });
   groups.forEach(g => g.tools.sort((x, y) => x.name.localeCompare(y.name)));
   return [...groups, other].filter(g => g.tools.length);
+}
+
+// Friendly course name: on toolkit pages (portal, Course Admin), show cfg.brand.courseTitle in place of the
+// course code in Brightspace's header. Brightspace's own name is unchanged and shows when you point at it.
+// The pages run inside Brightspace's page on the same site, which is what makes this possible.
+export function applyCourseTitle(cfg) {
+  const want = ((cfg.brand && cfg.brand.courseTitle) || '').trim();
+  let top; try { if (!window.frameElement) return; top = window.top.document; } catch (e) { return; }
+  let tries = 0;
+  const run = () => {
+    const a = top.querySelector('.d2l-navigation-s-title-container a.d2l-navigation-s-link');
+    if (!a) { if (++tries < 40) setTimeout(run, 250); return; }
+    if (!a.dataset.officialName) a.dataset.officialName = a.textContent.trim();
+    const official = a.dataset.officialName;
+    a.textContent = want || official;
+    a.title = want ? official : '';
+    if (want && top.title.includes(official)) top.title = top.title.replace(official, want);
+  };
+  run();
 }
