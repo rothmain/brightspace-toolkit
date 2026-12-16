@@ -593,8 +593,8 @@ async function setHidden(keys, hidden) {
     keys = [...extra.reverse(), ...keys];   // outermost units first
   }
   const list = keys.map(k => items[k]).filter(it => it && !!it.data.IsHidden !== hidden);
-  if (!list.length) { toast(hidden ? 'Already hidden.' : 'Already visible.'); return; }
-  if (!hidden && !(await confirmShow(list.map(it => it.data.Title)))) return;
+  if (!list.length) { toast(hidden ? 'Already hidden.' : 'Already visible.'); return true; }
+  if (!hidden && !(await confirmShow(list.map(it => it.data.Title)))) return false;   // cancelled: nothing changed
   let ok = 0, fail = 0, lastErr = '';
   for (const it of list) {
     try { await saveItem(it, { IsHidden: hidden }); ok++; paintRow((it.kind === 'module' ? 'm' : 't') + it.id); }
@@ -604,6 +604,7 @@ async function setHidden(keys, hidden) {
   if (fail) toast(`${ok} changed, ${fail} not changed. ${lastErr}`, true);
   else toast(ok === 1 ? `${hidden ? 'Hidden' : 'Visible to students'}: ${list[0].data.Title}` : `${ok} items ${hidden ? 'hidden' : 'now visible'}.`);
   refreshStats();
+  return true;
 }
 const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return ''; const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const fromLocal = v => v ? new Date(v).toISOString() : null;
@@ -680,9 +681,16 @@ document.getElementById('units').addEventListener('click', e => {
   if (t.classList.contains('eye')) { setHidden([key], !items[key].data.IsHidden); return; }
   if (t.classList.contains('more')) openEditor(key);
 });
-document.getElementById('bulkHide').onclick = () => setHidden([...selected], true);
-document.getElementById('bulkShow').onclick = () => setHidden([...selected], false);
-document.getElementById('bulkClear').onclick = () => { document.querySelectorAll('#units .sel').forEach(c => { c.checked = false; c.indeterminate = false; }); syncSelection(); };
+function clearSelection() { document.querySelectorAll('#units .sel').forEach(c => { c.checked = false; c.indeterminate = false; }); syncSelection(); }
+// After Hide or Show runs, the ticks are cleared; cancelling the "Show to students?" question keeps them
+async function bulk(hidden, btn) {
+  const bar = document.getElementById('bulkbar'); bar.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { if (await setHidden([...selected], hidden)) clearSelection(); }
+  finally { bar.querySelectorAll('button').forEach(b => b.disabled = false); }
+}
+document.getElementById('bulkHide').onclick = () => bulk(true);
+document.getElementById('bulkShow').onclick = () => bulk(false);
+document.getElementById('bulkClear').onclick = clearSelection;
 document.getElementById('tEdit').onclick = e => {
   e.stopPropagation();
   const on = !document.body.classList.contains('editing');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12 (2026-12-15)
+
+- After **Hide** or **Show** in the bulk bar runs, all ticks are cleared automatically. Cancelling the "Show to students?" question keeps them, since nothing changed. The bar's buttons are disabled while the changes save.
+- Fix: the 0.10 and 0.11 commits accidentally saved `README.md` (0.10) and `portal/toolkit-core.js` (0.11) as empty files. Both are restored. Anyone who downloaded 0.11 needs this version.
+
 ## 0.11 (2026-12-15)
 
 - A unit's or sub-unit's tick box now selects everything inside it (topics and sub-units below it). Untick the one or two to leave out; the unit's box shows a dash when only part of it is selected, and the unit itself then isn't changed, only the ticked items.
