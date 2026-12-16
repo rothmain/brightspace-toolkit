@@ -154,6 +154,7 @@
   .zoom .pct:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
   @media (max-width: 720px) { .lesson-head { grid-template-columns: 1fr auto; } .lesson-head .right { display: none; } }
   .viewer { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .lesson.own-zoom .zoom { visibility: hidden; }   /* viewers with their own zoom (Brightspace, Google) */
   .zoombox { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
   .zoombox iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
   .empty { padding: 40px; color: var(--muted); text-align: center; }
@@ -363,7 +364,8 @@ apply();
 /* ---------- Zoom on the lesson pane ---------- */
 const viewer = document.getElementById('viewer');
 function applyZoom() {
-  const z = st.zoom;
+  const own = document.querySelector('.lesson').classList.contains('own-zoom');
+  const z = own ? 1 : st.zoom;   // the portal zoom only scales course pages; viewers zoom themselves
   document.getElementById('zPct').textContent = Math.round(z * 100) + '%';
   slider.value = Math.round(z * 100);
   const box = viewer.querySelector('.zoombox');
@@ -373,10 +375,21 @@ function setZoom(z) { st.zoom = Math.round(Math.min(ZMAX, Math.max(ZMIN, z)) * 1
 slider.addEventListener('input', () => { let v = +slider.value; if (Math.abs(v - 100) <= 5) v = 100; setZoom(v / 100); });  // snaps to 100%
 slider.addEventListener('dblclick', () => setZoom(1));
 document.getElementById('zPct').onclick = () => setZoom(1);
-function onWheel(e) { if (!e.ctrlKey) return; e.preventDefault(); setZoom(st.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }
+function onWheel(e) { if (!e.ctrlKey || document.querySelector('.lesson').classList.contains('own-zoom')) return; e.preventDefault(); setZoom(st.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }
 document.querySelector('.lesson').addEventListener('wheel', onWheel, { passive: false });
 // Pages from this course run on the same site, so Ctrl + wheel works inside them too.
 // Google Docs and other outside pages keep the wheel to themselves; use the - / + buttons there.
+// Brightspace's document viewer: drop its Print / Download strip (its toolbar already has Download)
+// and let the document use the full height. Same site, so the page can be styled from here.
+function trimViewer(f) {
+  try {
+    const d = f.contentDocument, w = f.contentWindow;
+    const st = d.createElement('style');
+    st.textContent = '.d2l-popup-printdownload{display:none!important}';
+    d.head.appendChild(st);
+    [100, 800, 2500, 5000].forEach(ms => setTimeout(() => { try { w.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));
+  } catch (e) { /* not reachable: leave it as Brightspace shows it */ }
+}
 function hookFrame(f) {
   f.addEventListener('load', () => {
     try {
@@ -435,10 +448,15 @@ function openTopic(t, btn) {
   open.href = newTabUrl(t); open.style.display = '';
   const src = embedUrl(t);
   if (src) {
-    viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div><span class="hint">Ctrl + wheel to zoom</span>`;
-    hookFrame(viewer.querySelector('iframe'));
+    const ownZoom = !(src.startsWith('/content/') && showsInBrowser(src));   // Google, YouTube, Brightspace's document viewer
+    document.querySelector('.lesson').classList.toggle('own-zoom', ownZoom);
+    viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div>` + (ownZoom ? '' : '<span class="hint">Ctrl + wheel to zoom</span>');
+    const fr = viewer.querySelector('iframe');
+    hookFrame(fr);
+    if (src.startsWith('/d2l/le/content/')) fr.addEventListener('load', () => trimViewer(fr));
     setTimeout(() => { const h = viewer.querySelector('.hint'); if (h) h.remove(); }, 4000);
   } else {
+    document.querySelector('.lesson').classList.add('own-zoom');
     const folder = /drive\.google\.com\/drive\/.*folders\//.test(t.Url || '');   // Google won't show folders inside other pages
     viewer.innerHTML = `<div class="empty">${folder ? 'Google Drive folders open in their own tab.' : "This link can't be shown inside the page."}<br><br><a class="btn primary" href="${esc(t.Url)}" target="_blank" rel="noopener">${folder ? 'Open the folder' : 'Open it'} in a new tab ↗</a></div>`;
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16 (2026-12-15)
+
+- More room for content: the portal's zoom now only scales course pages (HTML lessons). Brightspace's document viewer, Google files and videos show at normal size with their own zoom, and the portal's zoom slider hides for them. (Before, a 185% portal zoom also blew up the viewers' toolbars.)
+- Brightspace's document viewer loses its separate Print / Download strip (Download stays in its toolbar), so the document gets the full height.
+- Checked: a Google Doc added with Brightspace's Google Drive button is stored as a link; it shows Google's live preview and "Open in new tab" opens the Google Docs editor. Files uploaded into Brightspace keep no link to Google, so they open in Brightspace's viewer.
+
 ## 0.15 (2026-12-15)
 
 - "Open in new tab" opens the item on its own:
