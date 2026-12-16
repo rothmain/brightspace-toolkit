@@ -496,7 +496,8 @@ const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12
 const items = {};          // 'm123' | 't456' -> { kind, id, data, row }
 const hiddenTag = '<span class="hidden-tag">hidden</span>';
 function controls(key, title) {
-  return `<span class="ctl"><input type="checkbox" class="sel" data-key="${key}" aria-label="Select ${esc(title)}">` +
+  const what = key[0] === 'm' ? `Select everything in ${esc(title)}` : `Select ${esc(title)}`;
+  return `<span class="ctl"><input type="checkbox" class="sel" data-key="${key}" title="${what}" aria-label="${what}">` +
     `<button class="iconbtn eye" data-key="${key}"></button>` +
     `<button class="iconbtn more" data-key="${key}" title="Rename and dates" aria-label="Rename and dates for ${esc(title)}">${MORE}</button></span>`;
 }
@@ -586,6 +587,11 @@ function confirmShow(names) {
   });
 }
 async function setHidden(keys, hidden) {
+  if (!hidden) {   // showing something inside a hidden unit: show the unit too, or students still can't see it
+    const extra = [];
+    keys.forEach(k => items[k] && parentKeys(items[k]).forEach(pk => { if (items[pk]?.data.IsHidden && !keys.includes(pk) && !extra.includes(pk)) extra.push(pk); }));
+    keys = [...extra.reverse(), ...keys];   // outermost units first
+  }
   const list = keys.map(k => items[k]).filter(it => it && !!it.data.IsHidden !== hidden);
   if (!list.length) { toast(hidden ? 'Already hidden.' : 'Already visible.'); return; }
   if (!hidden && !(await confirmShow(list.map(it => it.data.Title)))) return;
@@ -639,6 +645,25 @@ async function openEditor(key) {
   box.querySelector('.f-title').focus();
 }
 const selected = new Set();
+// Rebuild the selection from the boxes. A unit counts as selected only when everything inside it is;
+// partly selected shows a dash and leaves the unit itself alone (only the ticked items change).
+function syncSelection() {
+  [...document.querySelectorAll('#units .unit')].reverse().forEach(u => {   // deepest first
+    const own = u.querySelector(':scope > .row .sel'), kids = [...u.querySelectorAll(':scope > .kids .sel')];
+    if (!own || !kids.length) return;
+    const n = kids.filter(c => c.checked).length;
+    own.checked = n === kids.length; own.indeterminate = n > 0 && n < kids.length;
+  });
+  selected.clear();
+  document.querySelectorAll('#units .sel').forEach(c => { if (c.checked) selected.add(c.dataset.key); });
+  paintBulk();
+}
+// Units above an item, nearest first ('m123' keys)
+function parentKeys(it) {
+  const out = []; let u = (it.kind === 'module' ? it.row.closest('.unit').parentElement : it.row).closest('.unit');
+  while (u) { out.push('m' + u.dataset.module); u = u.parentElement.closest('.unit'); }
+  return out;
+}
 function paintBulk() {
   const bar = document.getElementById('bulkbar');
   bar.classList.toggle('on', selected.size > 0);
@@ -648,13 +673,16 @@ document.getElementById('units').addEventListener('click', e => {
   const t = e.target.closest('.eye, .more, .sel'); if (!t) return;
   e.stopPropagation();
   const key = t.dataset.key;
-  if (t.classList.contains('sel')) { t.checked ? selected.add(key) : selected.delete(key); paintBulk(); return; }
+  if (t.classList.contains('sel')) {
+    if (key[0] === 'm') t.closest('.unit').querySelectorAll('.sel').forEach(c => { c.checked = t.checked; c.indeterminate = false; });   // a unit's box = select all inside it
+    syncSelection(); return;
+  }
   if (t.classList.contains('eye')) { setHidden([key], !items[key].data.IsHidden); return; }
   if (t.classList.contains('more')) openEditor(key);
 });
 document.getElementById('bulkHide').onclick = () => setHidden([...selected], true);
 document.getElementById('bulkShow').onclick = () => setHidden([...selected], false);
-document.getElementById('bulkClear').onclick = () => { selected.clear(); document.querySelectorAll('.sel').forEach(c => c.checked = false); paintBulk(); };
+document.getElementById('bulkClear').onclick = () => { document.querySelectorAll('#units .sel').forEach(c => { c.checked = false; c.indeterminate = false; }); syncSelection(); };
 document.getElementById('tEdit').onclick = e => {
   e.stopPropagation();
   const on = !document.body.classList.contains('editing');

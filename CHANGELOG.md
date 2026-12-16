@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11 (2026-12-15)
+
+- A unit's or sub-unit's tick box now selects everything inside it (topics and sub-units below it). Untick the one or two to leave out; the unit's box shows a dash when only part of it is selected, and the unit itself then isn't changed, only the ticked items.
+- Showing an item inside a hidden unit also shows the unit(s) above it, so students can actually reach it. The confirmation lists them.
+
 ## 0.10 (2026-12-15)
 
 - Units stand out from topics in the portal's units list. New setting `layout.unitStyle`:
