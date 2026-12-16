@@ -1,0 +1,17 @@
+{
+  "toolkitTheme": 1,
+  "id": "hdsb",
+  "name": "HDSB",
+  "note": "Halton District School Board colours from the board letterhead: HDSB blue, sky blue, coral and yellow. A thin angled stripe stands in for the letterhead's banner.",
+  "colors": {
+    "primary": "#0071ba",
+    "accent": "#f05042",
+    "background": "#f2f6fa",
+    "surface": "#ffffff",
+    "text": "#1c2733",
+    "stripe": ["#0071ba", "#00bbe6", "#f05042", "#fed926"],
+    "navbar": "#0071ba"
+  },
+  "brand": { "mark": "theme-hdsb-mark.png" },
+  "brightspace": { "logo": "theme-hdsb-logo.png" }
+}

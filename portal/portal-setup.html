@@ -41,6 +41,27 @@
   .btn:focus-visible, nav.steps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .footer { display: flex; justify-content: space-between; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
   .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 14px 0 22px; }
+  .theme { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .theme.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .theme .mock { height: 96px; position: relative; font-size: 9px; }
+  .theme .mock .bs { height: 14px; background: #fff; border-bottom: 1px solid #e3e7ec; display: flex; align-items: center; padding: 0 6px; gap: 4px; }
+  .theme .mock .bs img { height: 10px; }
+  .theme .mock .nav { height: 10px; }
+  .theme .mock .bar { height: 12px; background: #fff; position: relative; }
+  .theme .mock .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; }
+  .theme .mock .body { display: grid; grid-template-columns: 34% 1fr; gap: 4px; padding: 4px; height: 50px; }
+  .theme .mock .units { background: #fff; border-radius: 3px; padding: 3px; display: grid; gap: 2px; align-content: start; }
+  .theme .mock .units i { display: block; height: 6px; border-radius: 2px; }
+  .theme .mock .page { background: #fff; border-radius: 3px; }
+  .theme .info { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .theme .info b { font-size: .95rem; }
+  .theme .info .note { color: var(--muted); font-size: .8rem; flex: 1; }
+  .theme .dots { display: flex; gap: 4px; }
+  .theme .dots span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  .theme .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .theme .acts .btn { padding: 5px 10px; font-size: .82rem; }
+  .tag { font-size: .68rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; font-weight: 400; }
   .status { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
   .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--muted); }
   .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
@@ -148,6 +169,20 @@
     </div>
   </section>
 
+  <!-- Theme -->
+  <section class="step" data-step="theme" data-title="Theme">
+    <h2>Theme</h2>
+    <p class="lead">Start from a theme, then fine-tune it on the next step. A theme sets your colours, and can bring a logo and a navbar colour for Brightspace's header on the portal pages. <b>Try on my portal</b> shows it on your real portal, only to you and only in this browser, until you press Stop. Nothing is saved until you finish this setup.</p>
+    <div class="themes" id="themeGrid"><div class="hint">Loading themes…</div></div>
+    <h3>Share a theme</h3>
+    <div class="row">
+      <button class="btn" id="bThemeExport">Download my colours as a theme…</button>
+      <button class="btn" id="bThemeImport">Use a theme file…</button>
+      <input type="file" id="fTheme" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Schools and boards can offer their own themes: put <code>theme-&lt;name&gt;.json</code> (and any logo files it names) in the portal folder, and list the theme files in <code>themes.json</code>, for example <code>["theme-hdsb.json"]</code>. They then show here for anyone using that folder.</p>
+  </section>
+
   <!-- 3. Colours -->
   <section class="step" data-step="colours" data-title="Colours">
     <h2>Colours</h2>
@@ -159,6 +194,12 @@
         <label class="f">Page background</label><div class="swatch" data-key="background"></div>
         <label class="f">Text</label><div class="swatch" data-key="text"></div>
         <div class="row" style="margin-top:14px"><button class="btn" id="bSwap">Swap main and accent</button></div>
+        <label class="f" for="iStripe">Stripe under the top bar (optional)</label>
+        <input type="text" id="iStripe" placeholder="e.g. #0071BA, #00BBE6, #F05042" spellcheck="false">
+        <div class="hint">Two to five colours, separated by commas, shown as a thin angled stripe instead of the plain accent line. Leave blank for the accent line.</div>
+        <label class="f" for="iNavbar">Brightspace navbar colour on portal pages (optional)</label>
+        <input type="text" id="iNavbar" placeholder="e.g. #0071BA" maxlength="7" spellcheck="false">
+        <div class="hint">Leave blank to keep your Brightspace theme's navbar. Other Brightspace pages always use the Brightspace theme.</div>
       </div>
       <div>
         <label class="f">Readability checks</label>
@@ -287,12 +328,12 @@
 /* Portal setup wizard and settings console.
    Writes portal-config.json, the logo files and icons into the folder this page is in, using the
    teacher's own Brightspace login. Nothing here is specific to one teacher, school or board. */
-import { TOOLKIT_VERSION as TOOL_VERSION, DEFAULT_CONFIG, ADMIN_GROUPS, merge, isObj, esc, HEX, toHex, lum, ratio,
+import { loadThemes, applyTheme, themeFromConfig, themePreview, setThemePreview, stripeCss, onColour, TOOLKIT_VERSION as TOOL_VERSION, DEFAULT_CONFIG, ADMIN_GROUPS, merge, isObj, esc, HEX, toHex, lum, ratio,
   courseContext, ICONS, iconSvg as coreIcon, svgUrl, loadCourseTools, arrangeTools, originalAdminUrl } from './toolkit-core.js';
 const $ = id => document.getElementById(id);
 const LP = '/d2l/api/lp/1.64', LE = '/d2l/api/le/1.100';
 const get = p => fetch(p, { credentials: 'include' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), Math.max(2200, m.length * 45)); };
 
 /* ---------- Where am I? (course and folder come from this page's address) ---------- */
 const { ou, folder, folderUrl } = courseContext();
@@ -434,6 +475,7 @@ function go(i) {
   renderNav();
   const name = STEPS[current].dataset.step;
   if (name === 'preview') loadPreview();
+  if (name === 'theme') renderThemes();
   if (name === 'admin') renderAdmin();
   if (name === 'install') renderInstall();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -467,6 +509,10 @@ bind('cHeaderMark', e => e.checked = cfg.brand.showMarkInHeader !== false, e => 
 bind('sUnitStyle', e => e.value = cfg.layout.unitStyle || 'bands', e => cfg.layout.unitStyle = e.value, 'change');
 bind('sGoogle', e => e.value = (cfg.embeds && cfg.embeds.google) || 'preview', e => { cfg.embeds = cfg.embeds || {}; cfg.embeds.google = e.value; }, 'change');
 bind('cCompact', e => e.checked = !cfg.brightspace || cfg.brightspace.compactHeader !== false, e => { cfg.brightspace = cfg.brightspace || {}; cfg.brightspace.compactHeader = e.checked; }, 'change');
+bind('iStripe', e => e.value = (cfg.colors.stripe || []).join(', ').toUpperCase(), e => {
+  cfg.colors.stripe = e.value.split(/[\s,;]+/).map(v => v.trim()).filter(Boolean).map(v => (v.startsWith('#') ? v : '#' + v).toLowerCase()).filter(v => HEX.test(v)).slice(0, 5);
+});
+bind('iNavbar', e => e.value = (cfg.colors.navbar || '').toUpperCase(), e => { let v = e.value.trim(); if (v && !v.startsWith('#')) v = '#' + v; cfg.colors.navbar = HEX.test(v) ? v.toLowerCase() : ''; });
 bind('sLeft', e => e.value = cfg.layout.left, e => cfg.layout.left = e.value, 'change');
 bind('sRight', e => e.value = cfg.layout.right, e => cfg.layout.right = e.value, 'change');
 bind('rLeftW', e => { e.value = cfg.layout.leftWidth; $('vLeftW').textContent = e.value; }, e => { cfg.layout.leftWidth = +e.value; $('vLeftW').textContent = e.value; });
@@ -665,6 +711,66 @@ $('bSave').onclick = async () => {
   renderNav(); renderInstall();
 };
 
+/* ---------- Theme step ---------- */
+let themes = [];
+function themeMock(t) {
+  const c = { ...DEFAULT_CONFIG.colors, ...t.colors }, nav = c.navbar || c.primary;
+  const line = stripeCss(c.stripe) || c.accent;
+  const logo = t.brightspace && t.brightspace.logo ? `<img alt="" src="${esc(t.brightspace.logo)}">` : '';
+  return `<div class="mock" style="background:${c.background}">
+    <div class="bs">${logo}</div><div class="nav" style="background:${nav}"></div>
+    <div class="bar"><style></style><span style="position:absolute;left:0;right:0;bottom:0;height:2px;background:${line}"></span></div>
+    <div class="body"><div class="units"><i style="background:${c.primary}"></i><i style="background:${c.accent};opacity:.25;box-shadow:inset 2px 0 ${c.accent}"></i><i style="background:#e8ebef"></i><i style="background:#e8ebef"></i></div><div class="page"></div></div></div>`;
+}
+async function renderThemes(force) {
+  themes = await loadThemes(force);
+  const trying = themePreview();
+  $('themeGrid').innerHTML = themes.map(t => {
+    const c = { ...DEFAULT_CONFIG.colors, ...t.colors };
+    const dots = [c.primary, c.accent, ...(c.stripe || [])].filter((v, i, a) => a.indexOf(v) === i).slice(0, 6).map(v => `<span style="background:${v}"></span>`).join('');
+    const isTrying = trying && trying.id === t.id;
+    return `<div class="theme ${cfg.theme === t.id ? 'on' : ''}" data-id="${esc(t.id)}">${themeMock(t)}
+      <div class="info"><b>${esc(t.name)}${t.builtIn ? '' : '<span class="tag">' + esc(t.file || 'file') + '</span>'}${cfg.theme === t.id ? '<span class="tag">in use</span>' : ''}</b>
+        <div class="dots">${dots}</div><div class="note">${esc(t.note || '')}</div>
+        <div class="acts"><button class="btn primary" data-use>Use</button>
+          ${ou ? `<button class="btn" data-try>${isTrying ? 'Stop trying' : 'Try on my portal'}</button>` : ''}</div></div></div>`;
+  }).join('');
+  $('themeGrid').querySelectorAll('.theme').forEach(card => {
+    const t = themes.find(x => x.id === card.dataset.id);
+    card.querySelector('[data-use]').onclick = () => useTheme(t);
+    const tr = card.querySelector('[data-try]');
+    if (tr) tr.onclick = () => {
+      const on = themePreview(); const stop = on && on.id === t.id;
+      setThemePreview(stop ? null : t.id);
+      toast(stop ? 'Stopped. Your portal is back to your saved settings.' : `Open your Course Portal or Course Admin: you'll see "${t.name}" there for the next 3 hours, until you press Stop. Only you, in this browser.`);
+      renderThemes();
+    };
+  });
+}
+async function useTheme(t) {
+  cfg = applyTheme(cfg, t);
+  if (t.brand && t.brand.mark) { await loadExistingMark(); }
+  fillForm(); changed(); renderThemes();
+  toast(`"${t.name}" applied. Fine-tune it on the Colours step, and save at the end.`);
+}
+$('bThemeExport').onclick = () => {
+  const name = prompt('Name for this theme (shown to other teachers):', cfg.brand.name ? cfg.brand.name + ' colours' : 'My colours'); if (!name) return;
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-theme';
+  download('theme-' + id + '.json', JSON.stringify(themeFromConfig(cfg, id, name), null, 2));
+  toast('Downloaded theme-' + id + '.json. Give it to another teacher, or add it to themes.json in a portal folder.');
+};
+$('bThemeImport').onclick = () => $('fTheme').click();
+$('fTheme').onchange = async () => {
+  const f = $('fTheme').files[0]; if (!f) return;
+  try {
+    const t = JSON.parse(await f.text());
+    if (!isObj(t) || !isObj(t.colors)) throw new Error('This does not look like a theme file.');
+    t.id = t.id || 'imported'; t.name = t.name || f.name;
+    await useTheme(t);
+  } catch (e) { toast(e.message); }
+  $('fTheme').value = '';
+};
+
 /* ---------- Start step: checks, import, export ---------- */
 function download(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
@@ -726,7 +832,8 @@ async function init() {
       $('startTitle').textContent = 'Portal settings';
     } else line('', 'No settings saved yet. The steps on the left will walk you through it.');
   } catch (e) { line('', 'No settings saved yet.'); }
-  show(); fillForm(); await loadExistingMark(); changed(false); go(0);
+  show(); fillForm(); await loadExistingMark(); changed(false);
+  go(location.hash === '#theme' ? STEPS.findIndex(x => x.dataset.step === 'theme') : 0);
 }
 init();
 </script>

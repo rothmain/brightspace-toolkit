@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.24';
+export const TOOLKIT_VERSION = '0.25';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -17,11 +17,14 @@ export const ADMIN_GROUPS = [
 export const DEFAULT_CONFIG = {
   schemaVersion: 1,
   brand: { name: '', courseTitle: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
-  colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
+  theme: '',   // id of the theme these colours came from (information only)
+  colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933',
+            stripe: [],    // 2-5 colours: a thin angled stripe under the portal's top bar instead of a plain accent line
+            navbar: '' },  // optional: recolour Brightspace's navbar on toolkit pages (blank = leave Brightspace's theme)
   layout: { unitStyle: 'bands', leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
   panels: { due: true, announcements: true, stats: true, completion: true },
   embeds: { google: 'preview' },
-  brightspace: { compactHeader: true },   // tighten Brightspace's header and navbar on the portal page   // 'preview' (clean, read-only) | 'editor' (full Google editor, like Brightspace)
+  brightspace: { compactHeader: true, logo: '' },   // logo: optional image (in this folder) for Brightspace's header on toolkit pages   // tighten Brightspace's header and navbar on the portal page   // 'preview' (clean, read-only) | 'editor' (full Google editor, like Brightspace)
   tracking: { recordVisits: true },
   editing: { enabled: true, confirmShow: true },   // teacher edit mode in the portal's units list   // count portal views in Brightspace completion and Class Progress
   labels: { units: 'Units', side: 'This course', openNewTab: 'Open in new tab ↗' },
@@ -70,11 +73,16 @@ export async function loadConfig() {
   if (new URLSearchParams(location.search).has('preview')) {
     try { const p = sessionStorage.getItem('portalPreviewConfig'); if (p) return [merge(DEFAULT_CONFIG, JSON.parse(p)), 'preview']; } catch (e) {}
   }
+  let cfg = merge(DEFAULT_CONFIG, {}), source = 'defaults';
   try {
     const r = await fetch(CONFIG_FILE, { cache: 'no-store', credentials: 'include' });
-    if (r.ok) return [merge(DEFAULT_CONFIG, await r.json()), 'file'];
+    if (r.ok) { cfg = merge(DEFAULT_CONFIG, await r.json()); source = 'file'; }
   } catch (e) {}
-  return [merge(DEFAULT_CONFIG, {}), 'defaults'];
+  // "Try a theme": a teacher can look at a theme on the real pages without saving it. It lives in that
+  // teacher's own browser only, for a few hours, so students and the saved settings never see it.
+  const tp = themePreview();
+  if (tp) { const t = (await loadThemes()).find(x => x.id === tp.id); if (t) return [applyTheme(cfg, t), 'theme:' + t.name]; }
+  return [cfg, source];
 }
 /* Sets the shared CSS variables: --primary, --primary-soft, --on-primary, --accent, --accent-soft, --bg, --panel, --ink */
 export function applyColours(c, el = document.documentElement) {
@@ -85,6 +93,15 @@ export function applyColours(c, el = document.documentElement) {
   s.setProperty('--panel', surface);
   if (hex(k.background)) s.setProperty('--bg', k.background);
   if (hex(k.text)) s.setProperty('--ink', k.text);
+  s.setProperty('--stripe', stripeCss(k.stripe) || `linear-gradient(${accent}, ${accent})`);
+}
+// A few colours as a thin angled stripe (hard edges, slanted like a letterhead), or '' for none
+export function stripeCss(list) {
+  const c = (Array.isArray(list) ? list : []).map(hex).filter(Boolean).slice(0, 5);
+  if (c.length < 2) return '';
+  const w = [[], [], [55, 100], [45, 72, 100], [42, 64, 90, 100], [34, 56, 76, 92, 100]][c.length];
+  let at = 0;
+  return 'linear-gradient(100deg,' + c.map((col, i) => { const seg = `${col} ${at}% ${w[i]}%`; at = w[i]; return seg; }).join(',') + ')';
 }
 /* Live preview messages from the setup page (same site only) */
 export function onPreview(fn) {
@@ -241,4 +258,87 @@ function centreTitle(top) {
     top.head.appendChild(s);
     [50, 600].forEach(ms => setTimeout(() => { try { top.defaultView.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));   // let the navbar re-measure
   }
+}
+
+/* ---------- Themes ----------
+   A theme is a set of colours (and optionally a mark and a Brightspace header logo). Built-in themes are
+   generic; a school or board adds its own as theme-<id>.json files in the portal folder, listed in themes.json.
+   Applying a theme copies its values into the settings, so a teacher can still change anything afterwards. */
+export const THEMES = [
+  { id: 'classic', name: 'Classic blue', note: 'The toolkit default. Calm and familiar.',
+    colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933', stripe: [], navbar: '' } },
+  { id: 'navy-orange', name: 'Navy and orange', note: 'Dark navy with a bright orange accent.',
+    colors: { primary: '#0b2341', accent: '#fa5409', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933', stripe: [], navbar: '' } },
+  { id: 'forest', name: 'Forest', note: 'Deep green with a warm gold accent.',
+    colors: { primary: '#1f5d3a', accent: '#c98a00', background: '#f3f6f2', surface: '#ffffff', text: '#1d2a22', stripe: ['#1f5d3a', '#3f8f5c', '#c98a00'], navbar: '' } },
+  { id: 'plum', name: 'Plum', note: 'Purple with a raspberry accent.',
+    colors: { primary: '#4b2a6b', accent: '#d6336c', background: '#f6f4f8', surface: '#ffffff', text: '#241c2c', stripe: ['#4b2a6b', '#8a4fb3', '#d6336c'], navbar: '' } },
+  { id: 'charcoal', name: 'Charcoal', note: 'Neutral greys with a teal accent. Lets the content stand out.',
+    colors: { primary: '#2b2f36', accent: '#138a7e', background: '#f3f4f6', surface: '#ffffff', text: '#1f2328', stripe: [], navbar: '' } }
+];
+export const THEMES_FILE = 'themes.json';   // optional list of theme files in this folder: ["theme-hdsb.json", ...]
+let themeCache = null;
+export async function loadThemes(force) {
+  if (themeCache && !force) return themeCache;
+  const list = THEMES.map(t => ({ ...t, builtIn: true }));
+  try {
+    const r = await fetch(THEMES_FILE, { cache: 'no-store', credentials: 'include' });
+    if (r.ok) {
+      const files = (await r.json()).filter(f => typeof f === 'string' && /^[\w.-]+\.json$/.test(f));
+      for (const f of files) {
+        try {
+          const t = await (await fetch(f, { cache: 'no-store', credentials: 'include' })).json();
+          if (isObj(t) && t.id && isObj(t.colors)) { const i = list.findIndex(x => x.id === t.id); const item = { ...t, file: f }; i >= 0 ? (list[i] = item) : list.push(item); }
+        } catch (e) { /* skip a broken theme file */ }
+      }
+    }
+  } catch (e) {}
+  return (themeCache = list);
+}
+// The settings with a theme's look applied. Content settings (labels, layout, admin) are left alone.
+export function applyTheme(cfg, t) {
+  const patch = { theme: t.id, colors: { ...DEFAULT_CONFIG.colors, ...t.colors } };
+  if (isObj(t.brand)) patch.brand = { ...(t.brand.mark ? { mark: t.brand.mark, showMarkInHeader: true } : {}), ...(t.brand.logoLayout ? { logoLayout: t.brand.logoLayout } : {}) };
+  patch.brightspace = { logo: (isObj(t.brightspace) && t.brightspace.logo) || '' };
+  return merge(cfg, patch);
+}
+// A theme file made from the current settings, for sharing
+export function themeFromConfig(cfg, id, name, note) {
+  const t = { toolkitTheme: 1, id, name, note: note || '', colors: { ...cfg.colors } };
+  if (cfg.brightspace && cfg.brightspace.logo) t.brightspace = { logo: cfg.brightspace.logo };
+  return t;
+}
+const previewKey = () => 'toolkitThemePreview.' + (courseContext().ou || '');
+export function themePreview() {
+  try { const p = JSON.parse(localStorage.getItem(previewKey()) || 'null'); if (p && p.until > Date.now()) return p; localStorage.removeItem(previewKey()); } catch (e) {}
+  return null;
+}
+export function setThemePreview(id, hours = 3) {
+  try { id ? localStorage.setItem(previewKey(), JSON.stringify({ id, until: Date.now() + hours * 3600e3 })) : localStorage.removeItem(previewKey()); } catch (e) {}
+}
+
+// Brightspace's own header on toolkit pages: optional navbar colour, stripe along the top, and logo.
+// Only what the settings ask for changes; with none of them set, Brightspace's theme shows as it is.
+export function applyBrightspaceTheme(cfg) {
+  let top; try { if (!window.frameElement) return; top = window.top.document; } catch (e) { return; }
+  const k = cfg.colors || {}, nav = hex(k.navbar), stripe = stripeCss(k.stripe), logo = cfg.brightspace && cfg.brightspace.logo;
+  const ctx = courseContext();
+  let st = top.getElementById('toolkit-bs-theme');
+  if (!st) { st = top.createElement('style'); st.id = 'toolkit-bs-theme'; top.head.appendChild(st); }
+  let css = '';
+  if (nav) {
+    const fg = onColour(nav);
+    css += `d2l-labs-navigation-main-footer,d2l-labs-navigation-main-footer.d2l-branding-navigation-background-color,.d2l-branding-navigation-background-color{background-color:${nav}!important}` +
+           `.d2l-navigation-s-main-wrapper{--d2l-branding-navigation-foreground-color:${fg};color:${fg}}`;
+  }
+  if (stripe) css += `d2l-labs-navigation-band{background:${stripe}!important}`;
+  st.textContent = css;
+  let tries = 0;
+  const swapLogo = () => {
+    const el = top.querySelector('d2l-labs-navigation-link-image.d2l-navigation-s-logo');
+    if (!el) { if (++tries < 40) setTimeout(swapLogo, 250); return; }
+    if (el.dataset.officialSrc === undefined) el.dataset.officialSrc = el.getAttribute('src') || '';
+    el.setAttribute('src', logo && ctx.folderUrl ? ctx.folderUrl + logo : el.dataset.officialSrc);
+  };
+  if (logo || top.querySelector('d2l-labs-navigation-link-image[data-official-src]')) swapLogo();
 }

@@ -9,7 +9,7 @@
     --gap: clamp(12px, 1.2vw, 24px); font-size: clamp(14px, .45vw + 9px, 18px); }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px var(--gap); background: var(--panel); border-bottom: 3px solid var(--accent); }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px var(--gap); background: var(--panel); border-bottom: 0; background-image: var(--stripe); background-size: 100% 3px; background-position: bottom; background-repeat: no-repeat; background-color: var(--panel); }
   header img { height: 30px; } header img[hidden], body.embedded header img { display: none; }
   h1 { font-size: 1.2rem; margin: 0; white-space: nowrap; }
   .search { flex: 1 1 260px; max-width: 520px; position: relative; }
@@ -47,13 +47,13 @@
   <div class="seg" role="group" aria-label="Arrange tools">
     <button id="vGroups" aria-pressed="true">By task</button><button id="vAz" aria-pressed="false">A–Z</button>
   </div>
-  <div class="links"><a id="orig" target="_top">Original page</a><a id="settings" href="portal-setup.html" target="_blank">Settings</a></div>
+  <div class="links"><a id="orig" target="_top">Original page</a><a id="settings" href="portal-setup.html" target="_blank">Settings</a><a href="portal-setup.html#theme" target="_blank">Themes</a></div>
 </header>
 <main id="main"><div class="msg">Loading this course's tools…</div></main>
 <div class="foot" id="foot"></div>
 
 <script type="module">
-import { TOOLKIT_VERSION, applyCourseTitle, loadConfig, applyColours, onPreview, courseContext, loadCourseTools, arrangeTools, iconById, iconSvg, originalAdminUrl, esc } from './toolkit-core.js';
+import { TOOLKIT_VERSION, applyCourseTitle, applyBrightspaceTheme, loadConfig, applyColours, onPreview, courseContext, loadCourseTools, arrangeTools, iconById, iconSvg, originalAdminUrl, esc } from './toolkit-core.js';
 
 const { ou } = courseContext();
 try { if (window.top !== window) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
@@ -63,7 +63,7 @@ let cfg, source, tools = [], view;
 const uses = (() => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '{}'); } catch (e) { return {}; } })();
 
 function applyConfig(c) {
-  cfg = c; applyColours(c); try { applyCourseTitle(c); } catch (e) {}
+  cfg = c; applyColours(c); try { applyCourseTitle(c); applyBrightspaceTheme(c); } catch (e) {}
   const a = c.admin, b = c.brand;
   $('title').textContent = a.title || 'Course Admin'; document.title = a.title || 'Course Admin';
   if (b.mark && b.showMarkInHeader !== false) { $('mark').src = b.mark + (b.version ? '?v=' + b.version : ''); $('mark').alt = b.name || ''; $('mark').hidden = false; } else $('mark').hidden = true;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25 (2026-12-16)
+
+- **Themes.** New Theme step in the setup wizard (Course Admin has a Themes link to it): five generic built-in themes, plus school or board themes listed in `themes.json` in the portal folder. **Use** applies a theme to the settings; **Try on my portal** shows it on the real portal and Course Admin pages for that teacher only, for three hours or until **Stop**. Themes can be downloaded and shared as files. See docs/themes.md.
+- New settings: `colors.stripe` (thin angled multi-colour stripe under the top bar), `colors.navbar` (Brightspace navbar colour on toolkit pages only) and `brightspace.logo` (Brightspace header logo on toolkit pages only). All blank by default, so existing settings look exactly as before.
+- `themes/`: an HDSB theme proposal from the board letterhead, with logo files.
+
 ## 0.24 (2026-12-15)
 
 - The navbar links are centred under the top row, so both header rows share the same centre line (portal and Course Admin pages).

@@ -18,7 +18,12 @@
 
   /* Top bar: always visible */
   header { position: fixed; inset: 0 0 auto 0; height: var(--bar); z-index: 30; display: flex; align-items: center; gap: 10px;
-    padding: 0 8px; background: var(--panel); border-bottom: 2px solid var(--accent); }
+    padding: 0 8px 3px; background: var(--panel); }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--stripe, var(--accent)); }   /* accent line, or the theme's stripe */
+  .trying { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 1px 4px 1px 9px; white-space: nowrap; }
+  .trying[hidden] { display: none; }
+  .trying button { all: unset; cursor: pointer; padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--ink); }
+  .trying button:hover { background: var(--primary-soft); color: var(--primary); }
   header .mark { height: 28px; width: auto; flex: none; }
   header .mark[hidden], body.embedded header .mark { display: none; }
   header h1 { font-size: 1.05rem; margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -190,6 +195,7 @@
   </div>
   <a id="lopen" class="hlink" href="#" target="_blank" style="display:none">Open in new tab ↗</a>
   <button class="iconbtn" id="tFull" title="Full screen (Esc to leave)" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <span class="trying" id="trying" hidden title="Only you see this theme, in this browser. Nothing is saved."><span id="tryingName"></span><button id="tryingStop">Stop</button></span>
   <a class="back" id="back" href="#" target="_top">Open in Brightspace</a>
   <button class="iconbtn" id="tRight" aria-expanded="false" aria-controls="sidePanel" title="Side panel (click to open, pin to keep open)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg>
@@ -247,7 +253,7 @@
 /* Course portal - runs inside Brightspace with the viewer's own login.
    Nothing about a school or teacher is built in: branding, colours, labels and layout come from
    portal-config.json in the same folder (made with portal-setup.html). Without it, neutral defaults apply. */
-import { applyCourseTitle, TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
+import { applyCourseTitle, applyBrightspaceTheme, setThemePreview, TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
 const ou = courseContext().ou;
 const LE = '/d2l/api/le/1.100', LP = '/d2l/api/lp/1.64';
 const get = p => fetch(p, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
@@ -260,6 +266,10 @@ function applyConfig(c) {
   applyColours(c);
   try { compactBrightspace(); } catch (e) {}
   try { applyCourseTitle(c); } catch (e) {}
+  try { applyBrightspaceTheme(c); } catch (e) {}
+  const trying = /^theme:/.test(cfgSource || '');
+  document.getElementById('trying').hidden = !trying;
+  if (trying) document.getElementById('tryingName').textContent = 'Trying theme: ' + cfgSource.slice(6);
   document.body.dataset.unitStyle = (c.layout && c.layout.unitStyle) || 'bands';
   const mark = document.getElementById('mark'), b = c.brand || {};
   if (b.mark && b.showMarkInHeader !== false) { mark.src = b.mark + (b.version ? '?v=' + b.version : ''); mark.alt = b.name || ''; mark.hidden = false; }
@@ -295,6 +305,7 @@ const topicButtons = {}, studentIds = new Set();
 const slider = document.getElementById('zSlider');
 [cfg, cfgSource] = await loadConfig();
 applyConfig(cfg);
+document.getElementById('tryingStop').onclick = () => { setThemePreview(null); try { window.top.location.reload(); } catch (e) { location.reload(); } };
 let st = { ...DEF };
 try { st = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 ['left', 'right'].forEach(s => { if (st[s] === 'overlay') st[s] = 'hidden'; });   // popped-out panels start closed

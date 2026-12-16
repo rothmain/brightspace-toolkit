@@ -40,4 +40,4 @@ More in [docs/design-principles.md](docs/design-principles.md).
 
 ## Status
 
-Prototype, version 0.24. See [CHANGELOG.md](CHANGELOG.md).
+Prototype, version 0.25. See [CHANGELOG.md](CHANGELOG.md). Themes: [docs/themes.md](docs/themes.md).

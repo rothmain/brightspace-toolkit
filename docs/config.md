@@ -14,7 +14,10 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "showMarkInHeader": true,       // mark in the portal's top bar when opened on its own
     "version": 0                    // set on save; added to image URLs so browsers fetch new files
   },
+  "theme": "",   // id of the theme the colours came from (information only)
   "colors": {
+    "stripe": [],   // 2-5 colours: thin angled stripe under the top bar (blank = accent line)
+    "navbar": "",   // Brightspace navbar colour on toolkit pages only (blank = Brightspace theme)
     "primary": "#006fbf",           // navbar colour, links, headings
     "accent": "#006fbf",            // highlights: top-bar line, chosen topic, sliders, focus outlines
     "background": "#f4f6f9",
@@ -28,7 +31,7 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "zoomMin": 50, "zoomMax": 300           // lesson zoom range in %
   },
   "panels": { "due": true, "announcements": true, "stats": true, "completion": true },
-  "brightspace": { "compactHeader": true },   // slimmer Brightspace header and navbar on the portal page
+  "brightspace": { "compactHeader": true, "logo": "" },   // slimmer Brightspace header and navbar on the portal page
   "embeds": { "google": "preview" },   // preview | editor — how Google Docs, Slides and Sheets open
   "tracking": { "recordVisits": true },   // portal views count in Brightspace completion and Class Progress
   "editing": { "enabled": true, "confirmShow": true },   // teacher edit mode; ask before showing content
