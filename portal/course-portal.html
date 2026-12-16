@@ -405,15 +405,22 @@ function embedUrl(t) {
   if ((m = u.match(/drive\.google\.com\/file\/d\/([^/]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;
   if ((m = u.match(/docs\.google\.com\/forms\/d\/(e\/)?([^/]+)/))) return `https://docs.google.com/forms/d/${m[1] || ''}${m[2]}/viewform?embedded=true`;
   if ((m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/))) return `https://www.youtube.com/embed/${m[1]}`;
-  if (u.startsWith('/content/')) return u;
+  if (u.startsWith('/content/')) return showsInBrowser(u) ? u : brightspaceViewer(t);
   return null;
 }
+// Files a browser displays itself. Anything else in course files (Word, PowerPoint, Excel, ...) would
+// download, so it goes through Brightspace's own viewer, which shows a converted copy like the Content page.
+function showsInBrowser(u) {
+  const ext = (decodeURIComponent(u.split(/[?#]/)[0]).match(/\.([a-z0-9]+)$/i) || [])[1];
+  return !ext || /^(html?|pdf|png|jpe?g|gif|webp|svg|txt|mp4|webm|mp3|wav|ogg)$/i.test(ext);
+}
+const brightspaceViewer = t => `/d2l/le/content/${ou}/fullscreen/${t.TopicId}/View?asv=False&skipHeader=True`;
 function openTopic(t, btn) {
   document.querySelectorAll('.topic.active').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('ltitle').textContent = t.Title;
   const open = document.getElementById('lopen');
-  open.href = t.Url || `/d2l/le/lessons/${ou}/topics/${t.TopicId}`; open.style.display = '';
+  open.href = (t.Url && !(t.Url.startsWith('/content/') && !showsInBrowser(t.Url))) ? t.Url : `/d2l/le/lessons/${ou}/topics/${t.TopicId}`; open.style.display = '';
   const src = embedUrl(t);
   if (src) {
     viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div><span class="hint">Ctrl + wheel to zoom</span>`;

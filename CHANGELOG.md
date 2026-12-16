@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13 (2026-12-15)
+
+- Word, PowerPoint, Excel and other files a browser can't display now open inside the portal through Brightspace's own document viewer (the same converted view, page list, print and download as the Content page) instead of downloading. Web pages, PDFs, images, audio and video still load directly. "Open in new tab" for those files goes to the Brightspace topic page.
+
 ## 0.12 (2026-12-15)
 
 - After **Hide** or **Show** in the bulk bar runs, all ticks are cleared automatically. Cancelling the "Show to students?" question keeps them, since nothing changed. The bar's buttons are disabled while the changes save.
