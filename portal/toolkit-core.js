@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.22';
+export const TOOLKIT_VERSION = '0.23';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -213,6 +213,7 @@ export function applyCourseTitle(cfg) {
   const run = () => {
     const a = top.querySelector('.d2l-navigation-s-title-container a.d2l-navigation-s-link');
     if (!a) { if (++tries < 40) setTimeout(run, 250); return; }
+    centreTitle(top);
     if (!a.dataset.officialName) a.dataset.officialName = a.textContent.trim();
     const official = a.dataset.officialName;
     a.textContent = want || official;
@@ -220,4 +221,22 @@ export function applyCourseTitle(cfg) {
     if (want && top.title.includes(official)) top.title = top.title.replace(official, want);
   };
   run();
+}
+
+// Centre the course name in the space between the logo and the icons on the right
+function centreTitle(top) {
+  const mh = top.querySelector('d2l-labs-navigation-main-header');
+  if (mh && mh.shadowRoot && !mh.shadowRoot.querySelector('#portal-title-centre')) {
+    const s = top.createElement('style'); s.id = 'portal-title-centre';
+    s.textContent = '.d2l-labs-navigation-header-container>slot[name=left]{flex:1 1 auto!important;min-width:0;display:flex}' +
+                    '.d2l-labs-navigation-header-container>div{flex:0 0 12px!important}';
+    mh.shadowRoot.appendChild(s);
+  }
+  if (!top.getElementById('portal-title-centre')) {
+    const s = top.createElement('style'); s.id = 'portal-title-centre';
+    s.textContent = 'd2l-labs-navigation-main-header .d2l-labs-navigation-header-left,.d2l-navigation-s-header-logo-area{flex:1 1 auto!important;min-width:0;display:flex!important}' +
+                    '.d2l-navigation-s-title-container{flex:1 1 auto!important;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+                    '.d2l-navigation-s-title-divider{display:none!important}';
+    top.head.appendChild(s);
+  }
 }

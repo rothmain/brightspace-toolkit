@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23 (2026-12-15)
+
+- The course name at the top is centred in the space between the logo and the icons on the right (portal and Course Admin pages).
+
 ## 0.22 (2026-12-15)
 
 - **Friendly course name** (setting `brand.courseTitle`; wizard step "Logo and name"): shown at the top of Brightspace in place of the course code, and in the browser tab, on the portal and Course Admin pages. The real course code shows when you point at the name. Teachers can't rename course offerings at HDSB (the name is read-only on Course Offering Information), so this is the way to get a friendly name in front of students.
