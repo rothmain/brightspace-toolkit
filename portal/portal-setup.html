@@ -191,6 +191,9 @@
         <label class="f" style="font-weight:400"><input type="checkbox" id="cCompletion"> Show completion: a tick for students, "done / class size" for teachers</label>
         <label class="f" style="font-weight:400"><input type="checkbox" id="cRecord"> Count topics opened in the portal as visited in Brightspace</label>
         <div class="hint">Keep this on so Class Progress and auto-complete topics work the same as Brightspace's own Content page.</div>
+        <label class="f">Editing</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cEditing"> Let teachers hide, show, rename and date content from the portal</label>
+        <label class="f" style="font-weight:400"><input type="checkbox" id="cConfirmShow"> Ask before showing hidden content to students</label>
         <label class="f" for="tUnits">Units panel title</label><input type="text" id="tUnits" maxlength="30">
         <label class="f" for="tSide">Side panel title</label><input type="text" id="tSide" maxlength="30">
         <label class="f" for="tOpen">"Open in new tab" link text</label><input type="text" id="tOpen" maxlength="40">
@@ -460,6 +463,8 @@ bind('cNews', e => e.checked = cfg.panels.announcements !== false, e => cfg.pane
 bind('cStats', e => e.checked = cfg.panels.stats !== false, e => cfg.panels.stats = e.checked, 'change');
 bind('cCompletion', e => e.checked = cfg.panels.completion !== false, e => cfg.panels.completion = e.checked, 'change');
 bind('cRecord', e => e.checked = !cfg.tracking || cfg.tracking.recordVisits !== false, e => { cfg.tracking = cfg.tracking || {}; cfg.tracking.recordVisits = e.checked; }, 'change');
+bind('cEditing', e => e.checked = !cfg.editing || cfg.editing.enabled !== false, e => { cfg.editing = cfg.editing || {}; cfg.editing.enabled = e.checked; }, 'change');
+bind('cConfirmShow', e => e.checked = !cfg.editing || cfg.editing.confirmShow !== false, e => { cfg.editing = cfg.editing || {}; cfg.editing.confirmShow = e.checked; }, 'change');
 bind('tUnits', e => e.value = cfg.labels.units, e => cfg.labels.units = e.value);
 bind('tSide', e => e.value = cfg.labels.side, e => cfg.labels.side = e.value);
 bind('tOpen', e => e.value = cfg.labels.openNewTab, e => cfg.labels.openNewTab = e.value);

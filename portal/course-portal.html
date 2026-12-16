@@ -65,10 +65,44 @@
   body.resizing iframe { pointer-events: none; }
 
   /* Units */
-  .unit > button { all: unset; display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-weight: 600; box-sizing: border-box; }
-  .unit > button:hover { background: var(--bg); }
+  .row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+  .row > button.main { flex: 1; min-width: 0; }
+  .row .ctl { display: none; align-items: center; gap: 1px; flex: none; }
+  body.editing .row .ctl { display: flex; }
+  body.editing .row:hover { background: var(--bg); }
+  body.editing .row.is-hidden > button.main { opacity: .62; }
+  .ctl .sel { width: 15px; height: 15px; margin: 0 4px; accent-color: var(--accent); cursor: pointer; }
+  .ctl .iconbtn { width: 26px; height: 26px; }
+  .ctl .iconbtn svg { width: 15px; height: 15px; }
+  .ctl .eye[aria-pressed="true"] { color: var(--warn); }
+  .editbox { margin: 4px 4px 10px 22px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 4px 14px rgba(15,23,42,.08); font-size: .88rem; }
+  .editbox label { display: block; font-weight: 600; font-size: .78rem; margin: 8px 0 3px; color: var(--muted); }
+  .editbox input[type=text], .editbox input[type=datetime-local] { width: 100%; font: inherit; padding: 5px 8px; border: 1px solid #c9d1da; border-radius: 6px; box-sizing: border-box; }
+  .editbox .dates { display: grid; grid-template-columns: 1fr; gap: 0 8px; }
+  .editbox .acts { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .editbox .acts a { margin-left: auto; font-size: .8rem; color: var(--primary); }
+  .btn { font: inherit; font-size: .85rem; border: 1px solid #c9d1da; background: #fff; border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+  .btn.primary { background: var(--primary); color: var(--on-primary, #fff); border-color: var(--primary); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .bulkbar { display: none; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 8px 8px; padding: 6px 8px; border-radius: 8px; background: var(--accent-soft); font-size: .82rem; }
+  body.editing .bulkbar.on { display: flex; }
+  .bulkbar .n { font-weight: 600; margin-right: auto; }
+  .edit-note { display: none; margin: 0 8px 8px; font-size: .75rem; color: var(--muted); }
+  body.editing .edit-note { display: block; }
+  #tEdit[aria-pressed="true"] { background: var(--accent-soft); color: var(--primary); }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: .88rem; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; }
+  .toast.on { opacity: 1; }
+  .toast.err { background: #b42318; }
+  dialog.confirm { border: 0; border-radius: 12px; padding: 18px 20px; max-width: 420px; box-shadow: 0 20px 50px rgba(15,23,42,.3); color: var(--ink); font-family: inherit; }
+  dialog.confirm::backdrop { background: rgba(15,23,42,.35); }
+  dialog.confirm h4 { margin: 0 0 8px; font-size: 1.05rem; }
+  dialog.confirm p { margin: 0 0 12px; font-size: .9rem; line-height: 1.4; }
+  dialog.confirm .acts { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  dialog.confirm .acts label { margin-right: auto; font-size: .8rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .unit > .row > button.main { all: unset; display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-weight: 600; box-sizing: border-box; }
+  .unit > .row > button.main:hover { background: var(--bg); }
   .unit .chev { width: 1em; color: var(--muted); transition: transform .15s; font-size: .8em; }
-  .unit.open > button .chev { transform: rotate(90deg); }
+  .unit.open > .row .chev { transform: rotate(90deg); }
   .unit .kids { display: none; padding-left: 14px; }
   .unit.open > .kids { display: block; }
   .topic { all: unset; display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 6px 8px; border-radius: 8px; cursor: pointer; box-sizing: border-box; line-height: 1.3; }
@@ -127,9 +161,16 @@
 <main id="layout">
   <section class="panel sidepanel units" id="unitsPanel" data-state="pinned" aria-label="Units">
     <div class="phead"><h2 id="lblUnits">Units</h2>
+      <button class="iconbtn" id="tEdit" aria-pressed="false" title="Edit content: hide, show, rename, dates" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
       <button class="iconbtn pin" data-side="left" title="Pin panel open"></button>
       <button class="iconbtn close" data-side="left" title="Close panel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="edit-note">Editing. Changes save to Brightspace straight away. Tick items to hide or show several at once.</div>
+    <div class="bulkbar" id="bulkbar" role="region" aria-label="Selected items">
+      <span class="n" id="bulkN"></span>
+      <button class="btn" id="bulkHide">Hide</button><button class="btn" id="bulkShow">Show</button><button class="btn" id="bulkClear">Clear</button>
     </div>
     <div class="scroll" id="units"><div class="empty">Loading…</div></div>
   </section>
@@ -166,6 +207,15 @@
   </section>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="confirm" id="confirmShow">
+  <h4>Show to students?</h4>
+  <p id="confirmText"></p>
+  <div class="acts">
+    <label><input type="checkbox" id="confirmSkip"> Don't ask again today</label>
+    <button class="btn" value="cancel" id="confirmNo">Cancel</button><button class="btn primary" id="confirmYes">Show</button>
+  </div>
+</dialog>
 <script type="module">
 /* Course portal - runs inside Brightspace with the viewer's own login.
    Nothing about a school or teacher is built in: branding, colours, labels and layout come from
@@ -173,7 +223,7 @@
 import { TOOLKIT_VERSION as VERSION, DEFAULT_CONFIG, merge, esc, loadConfig, applyColours, courseContext } from './toolkit-core.js';
 const ou = courseContext().ou;
 const LE = '/d2l/api/le/1.100', LP = '/d2l/api/lp/1.64';
-const get = p => fetch(p, { credentials: 'include' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
+const get = p => fetch(p, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + ' ' + p)));
 const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 try { if (window.top !== window) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
 
@@ -378,7 +428,7 @@ async function loadCompletion(topics) {
     while (queue.length) {
       const t = queue.shift();
       try {
-        const r = await fetch(`${LE}/${ou}/content/topics/${t.TopicId}/completions/`, { credentials: 'include' });
+        const r = await fetch(`${LE}/${ou}/content/topics/${t.TopicId}/completions/`, { credentials: 'include', cache: 'no-store' });
         if (!r.ok) continue;                         // not allowed for this role: show nothing
         const list = ((await r.json()).Objects) || [];
         completion[t.TopicId] = {
@@ -411,30 +461,187 @@ function paintUnitCounts() {
     const ids = [...u.querySelectorAll('.topic')].map(b => b.dataset.topic).filter(id => completion[id]);
     if (!ids.length) return;
     const done = ids.filter(id => completion[id].mine).length;
-    const el = u.querySelector(':scope > button .count');
+    const el = u.querySelector(':scope > .row .count');
     if (el) { el.textContent = `${done}/${ids.length}`; el.title = `${done} of ${ids.length} completed`; }
   });
+}
+const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+const items = {};          // 'm123' | 't456' -> { kind, id, data, row }
+const hiddenTag = '<span class="hidden-tag">hidden</span>';
+function controls(key, title) {
+  return `<span class="ctl"><input type="checkbox" class="sel" data-key="${key}" aria-label="Select ${esc(title)}">` +
+    `<button class="iconbtn eye" data-key="${key}"></button>` +
+    `<button class="iconbtn more" data-key="${key}" title="Rename and dates" aria-label="Rename and dates for ${esc(title)}">${MORE}</button></span>`;
+}
+function paintRow(key) {
+  const it = items[key]; if (!it) return;
+  const hidden = !!it.data.IsHidden;
+  it.row.classList.toggle('is-hidden', hidden);
+  const label = it.row.querySelector('.label');
+  label.innerHTML = esc(it.data.Title) + (hidden ? hiddenTag : '');
+  const eye = it.row.querySelector('.eye');
+  eye.innerHTML = hidden ? EYE_OFF : EYE;
+  eye.setAttribute('aria-pressed', hidden);
+  eye.title = hidden ? 'Hidden from students. Click to show.' : 'Visible to students. Click to hide.';
+  eye.setAttribute('aria-label', (hidden ? 'Show ' : 'Hide ') + it.data.Title);
 }
 function renderUnits(mods, el, depth) {
   mods.forEach((m, i) => {
     const u = document.createElement('div');
     u.className = 'unit' + (depth === 0 && i === 0 ? ' open' : '');
-    const b = document.createElement('button');
-    b.innerHTML = `<span class="chev">▶</span><span>${esc(m.Title)}${m.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span><span class="count"></span>`;
     u.dataset.module = m.ModuleId;
-    b.onclick = () => u.classList.toggle('open');
+    const key = 'm' + m.ModuleId;
+    const row = document.createElement('div'); row.className = 'row urow';
+    row.innerHTML = `<button class="main"><span class="chev">▶</span><span class="label"></span><span class="count"></span></button>` + controls(key, m.Title);
+    row.querySelector('.main').onclick = () => u.classList.toggle('open');
+    items[key] = { kind: 'module', id: m.ModuleId, data: m, row };
     const kids = document.createElement('div'); kids.className = 'kids';
     (m.Topics || []).forEach(t => {
-      const tb = document.createElement('button'); tb.className = 'topic';
-      tb.innerHTML = `<span class="ico">${icon(t)}</span><span class="t">${esc(t.Title)}${t.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span><span class="done"></span>`;
+      const tkey = 't' + t.TopicId;
+      const trow = document.createElement('div'); trow.className = 'row trow';
+      trow.innerHTML = `<button class="main topic"><span class="ico">${icon(t)}</span><span class="t"><span class="label"></span></span><span class="done"></span></button>` + controls(tkey, t.Title);
+      const tb = trow.querySelector('.topic');
       tb.dataset.topic = t.TopicId;
       tb.onclick = () => openTopic(t, tb);
       topicButtons[t.TopicId] = tb;
-      kids.appendChild(tb);
+      items[tkey] = { kind: 'topic', id: t.TopicId, data: t, row: trow };
+      kids.appendChild(trow); paintRow(tkey);
     });
     renderUnits(m.Modules || [], kids, depth + 1);
-    u.append(b, kids); el.appendChild(u);
+    u.append(row, kids); el.appendChild(u); paintRow(key);
   });
+}
+
+/* ---------- Teacher edit mode: hide/show, rename, dates (saved straight to Brightspace) ---------- */
+const toastEl = document.getElementById('toast');
+function toast(msg, err) { toastEl.textContent = msg; toastEl.classList.toggle('err', !!err); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), err ? 6000 : 2600); }
+const writeHeaders = () => ({ 'X-Csrf-Token': localStorage.getItem('XSRF.Token'), 'Content-Type': 'application/json' });
+const rich = d => ({ Content: (d && (d.Html || d.Text)) || '', Type: 'Html' });
+// Reads the item fresh, applies only the changed fields, writes it back. Everything else is sent unchanged.
+async function saveItem(it, changes) {
+  const url = `${LE}/${ou}/content/${it.kind === 'module' ? 'modules' : 'topics'}/${it.id}`;
+  const cur = await get(url);
+  let body;
+  if (it.kind === 'module') {
+    body = { Title: cur.Title, ShortTitle: cur.ShortTitle, Type: 0, ModuleStartDate: cur.ModuleStartDate, ModuleEndDate: cur.ModuleEndDate,
+      ModuleDueDate: cur.ModuleDueDate, IsHidden: cur.IsHidden, IsLocked: cur.IsLocked, Description: rich(cur.Description) };
+    const map = { StartDate: 'ModuleStartDate', EndDate: 'ModuleEndDate', DueDate: 'ModuleDueDate' };
+    Object.keys(changes).forEach(k => { body[map[k] || k] = changes[k]; });
+  } else {
+    body = { Title: cur.Title, ShortTitle: cur.ShortTitle, Type: cur.Type, TopicType: cur.TopicType, Url: cur.Url,
+      StartDate: cur.StartDate, EndDate: cur.EndDate, DueDate: cur.DueDate, IsHidden: cur.IsHidden, IsLocked: cur.IsLocked,
+      OpenAsExternalResource: cur.OpenAsExternalResource, Description: rich(cur.Description),
+      MajorUpdate: null, MajorUpdateText: '', ResetCompletionTracking: null };
+    Object.assign(body, changes);
+  }
+  const r = await fetch(url, { method: 'PUT', credentials: 'include', headers: writeHeaders(), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 403 ? 'Brightspace says you do not have permission to change this.' : `Brightspace refused the change (${r.status}).`);
+  const fresh = await get(url);
+  Object.assign(it.data, { Title: fresh.Title, IsHidden: fresh.IsHidden,
+    StartDateTime: fresh.StartDate || fresh.ModuleStartDate || null, EndDateTime: fresh.EndDate || fresh.ModuleEndDate || null,
+    DueDate: fresh.DueDate || fresh.ModuleDueDate || null });
+  return fresh;
+}
+const today = new Date().toDateString();
+const skipConfirm = () => { try { return localStorage.getItem('coursePortal.skipShowConfirm') === today; } catch (e) { return false; } };
+function confirmShow(names) {
+  if (skipConfirm() || (cfg.editing && cfg.editing.confirmShow === false)) return Promise.resolve(true);
+  const d = document.getElementById('confirmShow');
+  document.getElementById('confirmText').textContent =
+    `${names.length === 1 ? '"' + names[0] + '" will become' : names.length + ' items will become'} visible to students now. Depending on their notification settings, Brightspace may tell them about new content.`;
+  document.getElementById('confirmSkip').checked = false;
+  return new Promise(res => {
+    const done = v => { d.close(); if (v && document.getElementById('confirmSkip').checked) { try { localStorage.setItem('coursePortal.skipShowConfirm', today); } catch (e) {} } res(v); };
+    document.getElementById('confirmYes').onclick = () => done(true);
+    document.getElementById('confirmNo').onclick = () => done(false);
+    d.oncancel = () => done(false);
+    d.showModal();
+  });
+}
+async function setHidden(keys, hidden) {
+  const list = keys.map(k => items[k]).filter(it => it && !!it.data.IsHidden !== hidden);
+  if (!list.length) { toast(hidden ? 'Already hidden.' : 'Already visible.'); return; }
+  if (!hidden && !(await confirmShow(list.map(it => it.data.Title)))) return;
+  let ok = 0, fail = 0, lastErr = '';
+  for (const it of list) {
+    try { await saveItem(it, { IsHidden: hidden }); ok++; paintRow((it.kind === 'module' ? 'm' : 't') + it.id); }
+    catch (e) { fail++; lastErr = e.message; }
+    if (list.length > 1) toast(`${hidden ? 'Hiding' : 'Showing'}… ${ok + fail} of ${list.length}`);
+  }
+  if (fail) toast(`${ok} changed, ${fail} not changed. ${lastErr}`, true);
+  else toast(ok === 1 ? `${hidden ? 'Hidden' : 'Visible to students'}: ${list[0].data.Title}` : `${ok} items ${hidden ? 'hidden' : 'now visible'}.`);
+  refreshStats();
+}
+const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return ''; const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const fromLocal = v => v ? new Date(v).toISOString() : null;
+async function openEditor(key) {
+  document.querySelectorAll('.editbox').forEach(e => e.remove());
+  const it = items[key]; if (!it) return;
+  const isMod = it.kind === 'module';
+  let d;
+  try {
+    const cur = await get(`${LE}/${ou}/content/${isMod ? 'modules' : 'topics'}/${it.id}`);
+    d = { Title: cur.Title, StartDateTime: cur.StartDate || cur.ModuleStartDate, EndDateTime: cur.EndDate || cur.ModuleEndDate, DueDate: cur.DueDate || cur.ModuleDueDate };
+  } catch (e) { toast('Could not read this item: ' + e.message, true); return; }
+  const box = document.createElement('div'); box.className = 'editbox';
+  const bsUrl = isMod ? `/d2l/le/lessons/${ou}/units/${it.id}` : `/d2l/le/lessons/${ou}/topics/${it.id}`;
+  box.innerHTML = `<label>Title</label><input type="text" class="f-title" maxlength="128">
+    <div class="dates"><label>Visible from (start date)</label><input type="datetime-local" class="f-start">
+    <label>Visible until (end date)</label><input type="datetime-local" class="f-end">
+    <label>Due date</label><input type="datetime-local" class="f-due"></div>
+    <div class="acts"><button class="btn primary f-save">Save</button><button class="btn f-cancel">Cancel</button>
+    <a href="${bsUrl}" target="_top">More in Brightspace ↗</a></div>`;
+  box.querySelector('.f-title').value = d.Title || '';
+  box.querySelector('.f-start').value = toLocal(d.StartDateTime);
+  box.querySelector('.f-end').value = toLocal(d.EndDateTime);
+  box.querySelector('.f-due').value = toLocal(d.DueDate);
+  box.querySelector('.f-cancel').onclick = () => box.remove();
+  box.querySelector('.f-save').onclick = async () => {
+    const title = box.querySelector('.f-title').value.trim();
+    if (!title) { toast('A title is needed.', true); return; }
+    const start = fromLocal(box.querySelector('.f-start').value), end = fromLocal(box.querySelector('.f-end').value);
+    if (start && end && new Date(end) < new Date(start)) { toast('The end date is before the start date.', true); return; }
+    const btn = box.querySelector('.f-save'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await saveItem(it, { Title: title, ShortTitle: title.substring(0, 50), StartDate: start, EndDate: end, DueDate: fromLocal(box.querySelector('.f-due').value) });
+      paintRow(key); box.remove(); toast('Saved: ' + title);
+      if (!isMod && document.querySelector('.topic.active') === topicButtons[it.id]) document.getElementById('ltitle').textContent = title;
+    } catch (e) { btn.disabled = false; btn.textContent = 'Save'; toast(e.message, true); }
+  };
+  it.row.after(box);
+  box.querySelector('.f-title').focus();
+}
+const selected = new Set();
+function paintBulk() {
+  const bar = document.getElementById('bulkbar');
+  bar.classList.toggle('on', selected.size > 0);
+  document.getElementById('bulkN').textContent = `${selected.size} selected`;
+}
+document.getElementById('units').addEventListener('click', e => {
+  const t = e.target.closest('.eye, .more, .sel'); if (!t) return;
+  e.stopPropagation();
+  const key = t.dataset.key;
+  if (t.classList.contains('sel')) { t.checked ? selected.add(key) : selected.delete(key); paintBulk(); return; }
+  if (t.classList.contains('eye')) { setHidden([key], !items[key].data.IsHidden); return; }
+  if (t.classList.contains('more')) openEditor(key);
+});
+document.getElementById('bulkHide').onclick = () => setHidden([...selected], true);
+document.getElementById('bulkShow').onclick = () => setHidden([...selected], false);
+document.getElementById('bulkClear').onclick = () => { selected.clear(); document.querySelectorAll('.sel').forEach(c => c.checked = false); paintBulk(); };
+document.getElementById('tEdit').onclick = e => {
+  e.stopPropagation();
+  const on = !document.body.classList.contains('editing');
+  document.body.classList.toggle('editing', on);
+  e.currentTarget.setAttribute('aria-pressed', on);
+  if (!on) { document.querySelectorAll('.editbox').forEach(b => b.remove()); apply(); }
+  else if (clamp(st.lw) < 340) main.style.setProperty('--lw', clamp(340) + 'px');   // room for the controls, not saved
+  if (on && P.left.dataset.state === 'hidden') show('left', canPin('left') ? 'pinned' : 'overlay');
+};
+function refreshStats() {
+  const el = document.getElementById('statHidden');
+  if (el) el.textContent = Object.values(items).filter(it => it.kind === 'topic' && it.data.IsHidden).length;
 }
 
 async function load() {
@@ -449,6 +656,7 @@ async function load() {
   meId = me.Identifier;
   const role = (enrol.Access && enrol.Access.ClasslistRoleName) || '';
   teacher = /teacher|instructor/i.test(role);
+  document.getElementById('tEdit').hidden = !teacher || (cfg.editing && cfg.editing.enabled === false);
   applyConfig(cfg);   // re-run so teachers see the settings link
   document.getElementById('course').textContent = course.Name;
   document.title = course.Name + ' - portal';
@@ -480,7 +688,7 @@ async function load() {
     const students = studentIds.size;
     stats.innerHTML = `<div class="stat"><span>Students</span><b>${students}</b></div>
       <div class="stat"><span>Topics</span><b>${topics}</b></div>
-      <div class="stat"><span>Hidden topics</span><b>${hidden}</b></div>
+      <div class="stat"><span>Hidden topics</span><b id="statHidden">${hidden}</b></div>
       <div class="stat"><span>Assignment folders</span><b>${folders.length}</b></div>
       <div class="stat"><span>Quizzes</span><b>${quizzes.length}</b></div>`;
   } else {

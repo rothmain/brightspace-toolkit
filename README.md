@@ -13,6 +13,7 @@ Built and tested at HDSB (eHUB, `hdsb.elearningontario.ca`, Brightspace 20.26.11
 | Folder | What it is |
 | --- | --- |
 | `portal/course-portal.html` | Full-width course view: units on the left, lesson in the middle with a zoom slider, due dates, announcements and marks on the right. Side panels resize, hide, pop out or pin. Fits any screen size. |
+| (portal edit mode) | Teachers can hide, show, rename and date units and topics from the portal's units list, one at a time or in bulk. |
 | `portal/course-admin.html` | Replacement for Edit Course (Course Administration): large icons in your colours, tools grouped by task, search (press `/`), A–Z view, and each person's most used tools at the top. The tool list is read live from the course, so it only shows what the viewer's role allows. |
 | `portal/toolkit-core.js` | Shared code: default settings, settings loading, colours, the 44-icon library and the Course Administration tool catalogue. |
 | `portal/portal-setup.html` | Setup wizard and settings console. A teacher picks a logo, name, colours, layout and icons; it saves them into the course and lists the last steps to do in Brightspace's own screens. |
@@ -39,4 +40,4 @@ More in [docs/design-principles.md](docs/design-principles.md).
 
 ## Status
 
-Prototype, version 0.8. See [CHANGELOG.md](CHANGELOG.md).
+Prototype, version 0.9. See [CHANGELOG.md](CHANGELOG.md).

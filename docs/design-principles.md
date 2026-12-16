@@ -22,3 +22,5 @@ The goal is a framework other teachers can use to set up their own courses easil
 - `.js` files in course files are served as `application/x-javascript` with `nosniff` and load fine as ES modules.
 - Students cannot call `GET /d2l/api/lp/{v}/courses/{ou}` (403); `GET /d2l/api/lp/{v}/enrollments/myenrollments/{ou}` gives any role the course name and their role.
 - Topic completion: `GET /d2l/api/le/{v}/{ou}/content/topics/{topicId}/completions/` lists completion records (teachers see the class). Opening `/d2l/le/content/{ou}/viewContent/{topicId}/View` records the visit and auto-completion.
+- Content updates: `PUT /d2l/api/le/{v}/{ou}/content/topics/{id}` and `.../content/modules/{id}` replace the whole item. Read it first, send every field back (Description as `{Content, Type: "Html"}`), change only what the teacher changed. Module dates are `ModuleStartDate` / `ModuleEndDate` / `ModuleDueDate`.
+- API GETs can come back from the browser cache; use `cache: 'no-store'` for anything read before a write.

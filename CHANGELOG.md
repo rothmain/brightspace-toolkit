@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9 (2026-12-15)
+
+- Teacher **edit mode** in the portal (pencil beside Units): for every unit and topic, an eye to hide or show it, a ⋯ editor for title and start, end and due dates, and tick boxes to hide or show several at once. Changes save straight to Brightspace; a "More in Brightspace" link covers everything else.
+- Showing hidden content asks first, because Brightspace may notify students ("don't ask again today" available).
+- Every save reads the item fresh and sends back all its other fields unchanged (description, link, dates, lock), so nothing else is overwritten. All portal reads now bypass the browser cache, which could otherwise hand back an old copy.
+- Settings: `editing.enabled`, `editing.confirmShow`, on the wizard's Layout step.
+- Tested in the sandbox: hide, show with confirmation, rename and restore.
+
 ## 0.8 (2026-12-15)
 
 - **Fix:** students got "Could not load: 403" in the portal. The course-details call is teacher-only; the portal now reads the course name from the viewer's own enrolment, and no single refused call can blank the page.
