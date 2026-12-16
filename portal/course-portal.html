@@ -417,13 +417,22 @@ function showsInBrowser(u) {
   const ext = (decodeURIComponent(u.split(/[?#]/)[0]).match(/\.([a-z0-9]+)$/i) || [])[1];
   return !ext || /^(html?|pdf|png|jpe?g|gif|webp|svg|txt|mp4|webm|mp3|wav|ogg)$/i.test(ext);
 }
+// "Open in new tab": the item on its own. Google files open in their Google editor (Docs, Slides, Sheets)
+// or Drive's own viewer; files uploaded to Brightspace open alone, Office files in Brightspace's viewer.
+function newTabUrl(t) {
+  const u = t.Url || ''; let m;
+  if ((m = u.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([^/]+)/))) return `https://docs.google.com/${m[1]}/d/${m[2]}/edit`;
+  if ((m = u.match(/drive\.google\.com\/file\/d\/([^/]+)/))) return `https://drive.google.com/file/d/${m[1]}/view`;
+  if (u.startsWith('/content/')) return showsInBrowser(u) ? u : brightspaceViewer(t);
+  return u || `/d2l/le/lessons/${ou}/topics/${t.TopicId}`;
+}
 const brightspaceViewer = t => `/d2l/le/content/${ou}/fullscreen/${t.TopicId}/View?asv=False&skipHeader=True`;
 function openTopic(t, btn) {
   document.querySelectorAll('.topic.active').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('ltitle').textContent = t.Title;
   const open = document.getElementById('lopen');
-  open.href = (t.Url && !(t.Url.startsWith('/content/') && !showsInBrowser(t.Url))) ? t.Url : `/d2l/le/lessons/${ou}/topics/${t.TopicId}`; open.style.display = '';
+  open.href = newTabUrl(t); open.style.display = '';
   const src = embedUrl(t);
   if (src) {
     viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div><span class="hint">Ctrl + wheel to zoom</span>`;

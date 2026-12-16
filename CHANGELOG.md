@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15 (2026-12-15)
+
+- "Open in new tab" opens the item on its own:
+  - Google Docs, Slides and Sheets open in their Google editor; files kept in Drive open in Drive's viewer; Forms and folders open as linked.
+  - Files uploaded to Brightspace open alone: PDFs, web pages and images directly, Word/PowerPoint/Excel in Brightspace's document viewer without the course header.
+
 ## 0.14 (2026-12-15)
 
 - New setting `embeds.google` (wizard, Layout step): Google Docs, Slides and Sheets open as a clean read-only **preview** (default) or in the full Google **editor**, as Brightspace's Content page shows them. With the editor, anyone with edit access in Drive can edit in place.
