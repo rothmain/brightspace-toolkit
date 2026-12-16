@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.25';
+export const TOOLKIT_VERSION = '0.26';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -331,8 +331,17 @@ export function applyBrightspaceTheme(cfg) {
     css += `d2l-labs-navigation-main-footer,d2l-labs-navigation-main-footer.d2l-branding-navigation-background-color,.d2l-branding-navigation-background-color{background-color:${nav}!important}` +
            `.d2l-navigation-s-main-wrapper{--d2l-branding-navigation-foreground-color:${fg};color:${fg}}`;
   }
-  if (stripe) css += `d2l-labs-navigation-band{background:${stripe}!important}`;
   st.textContent = css;
+  // The line along the very top is drawn inside the navigation component's own shadow DOM
+  let bandTries = 0;
+  const band = () => {
+    const nav = top.querySelector('d2l-labs-navigation'), b = nav && nav.shadowRoot && nav.shadowRoot.querySelector('d2l-labs-navigation-band');
+    if (!b || !b.shadowRoot) { if (++bandTries < 40) setTimeout(band, 250); return; }
+    let bs = b.shadowRoot.getElementById('toolkit-band');
+    if (!bs) { bs = top.createElement('style'); bs.id = 'toolkit-band'; b.shadowRoot.appendChild(bs); }
+    bs.textContent = stripe ? `:host{background:${stripe} top/100% 4px no-repeat,#ffffff!important}` : '';
+  };
+  if (stripe || top.querySelector('d2l-labs-navigation')) band();
   let tries = 0;
   const swapLogo = () => {
     const el = top.querySelector('d2l-labs-navigation-link-image.d2l-navigation-s-logo');
