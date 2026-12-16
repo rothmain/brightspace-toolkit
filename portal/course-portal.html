@@ -76,6 +76,10 @@
   .topic.active { background: var(--accent-soft); color: var(--primary); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
   .topic .ico { width: 1.2em; flex: none; text-align: center; }
   .hidden-tag { font-size: .72rem; color: var(--warn); margin-left: 4px; }
+  .topic .t { flex: 1; min-width: 0; }
+  .topic .done { flex: none; font-size: .72rem; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+  .topic.complete .done { color: #1a7f37; font-weight: 700; }
+  .unit .count { margin-left: auto; font-size: .72rem; color: var(--muted); font-weight: 400; padding-left: 6px; white-space: nowrap; }
 
   /* Lesson + zoom */
   /* Title left, zoom slider centred, "new tab" far right */
@@ -206,7 +210,8 @@ window.addEventListener('message', e => {
 /* ---------- Saved settings (each viewer's own panel sizes and zoom) ---------- */
 const KEY = 'coursePortal.v4.' + ou;
 const DEF = { lw: 352, rw: 384, left: 'pinned', right: 'pinned', zoom: 1 };
-let ZMIN = 0.5, ZMAX = 3, teacher = false;
+let ZMIN = 0.5, ZMAX = 3, teacher = false, meId = null;
+const topicButtons = {}, studentIds = new Set();
 const slider = document.getElementById('zSlider');
 [cfg, cfgSource] = await loadConfig();
 applyConfig(cfg);
@@ -344,19 +349,87 @@ function openTopic(t, btn) {
   }
   applyZoom();
   if (P.left.dataset.state === 'overlay') show('left', 'hidden');   // a popped-out units list closes once you pick
+  recordVisit(t);
+}
+
+/* ---------- Completion and visit tracking ----------
+   Brightspace counts a topic as visited (and, for auto-complete topics, completed) when its own
+   topic page loads. The portal shows content directly, so it loads that page invisibly once per
+   topic per session; Class Progress and completion then stay accurate. */
+const visited = new Set();
+function recordVisit(t) {
+  if (cfg.tracking && cfg.tracking.recordVisits === false) return;
+  if (visited.has(t.TopicId)) return;
+  visited.add(t.TopicId);
+  const f = document.createElement('iframe');
+  f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;';
+  f.src = `/d2l/le/content/${ou}/viewContent/${t.TopicId}/View`;
+  let gone = false;
+  const done = () => { if (gone) return; gone = true; setTimeout(() => { f.remove(); loadCompletion([t]); }, 2500); };
+  f.onload = done; setTimeout(done, 15000);
+  document.body.appendChild(f);
+}
+const completion = {};       // topicId -> { mine: bool, count: number }
+async function loadCompletion(topics) {
+  if (cfg.panels && cfg.panels.completion === false) return;
+  const queue = topics.filter(t => t.CompletionType !== 0 && t.CompletionType != null);
+  const worker = async () => {
+    while (queue.length) {
+      const t = queue.shift();
+      try {
+        const r = await fetch(`${LE}/${ou}/content/topics/${t.TopicId}/completions/`, { credentials: 'include' });
+        if (!r.ok) continue;                         // not allowed for this role: show nothing
+        const list = ((await r.json()).Objects) || [];
+        completion[t.TopicId] = {
+          mine: list.some(o => String(o.UserId) === String(meId)),
+          count: list.filter(o => studentIds.has(String(o.UserId))).length
+        };
+        paintCompletion(t.TopicId);
+      } catch (e) {}
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  paintUnitCounts();
+}
+function paintCompletion(id) {
+  const b = topicButtons[id], c = completion[id];
+  if (!b || !c) return;
+  const slot = b.querySelector('.done');
+  if (teacher) {
+    slot.textContent = studentIds.size ? `${c.count}/${studentIds.size}` : '';
+    slot.title = `${c.count} of ${studentIds.size} students have completed this`;
+  } else {
+    b.classList.toggle('complete', c.mine);
+    slot.textContent = c.mine ? '✓' : '';
+    slot.title = c.mine ? 'Completed' : '';
+  }
+}
+function paintUnitCounts() {
+  if (teacher) return;
+  document.querySelectorAll('.unit').forEach(u => {
+    const ids = [...u.querySelectorAll('.topic')].map(b => b.dataset.topic).filter(id => completion[id]);
+    if (!ids.length) return;
+    const done = ids.filter(id => completion[id].mine).length;
+    const el = u.querySelector(':scope > button .count');
+    if (el) { el.textContent = `${done}/${ids.length}`; el.title = `${done} of ${ids.length} completed`; }
+  });
 }
 function renderUnits(mods, el, depth) {
   mods.forEach((m, i) => {
     const u = document.createElement('div');
     u.className = 'unit' + (depth === 0 && i === 0 ? ' open' : '');
     const b = document.createElement('button');
-    b.innerHTML = `<span class="chev">▶</span><span>${esc(m.Title)}${m.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span>`;
+    b.innerHTML = `<span class="chev">▶</span><span>${esc(m.Title)}${m.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span><span class="count"></span>`;
+    u.dataset.module = m.ModuleId;
     b.onclick = () => u.classList.toggle('open');
     const kids = document.createElement('div'); kids.className = 'kids';
     (m.Topics || []).forEach(t => {
       const tb = document.createElement('button'); tb.className = 'topic';
-      tb.innerHTML = `<span class="ico">${icon(t)}</span><span>${esc(t.Title)}${t.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span>`;
+      tb.innerHTML = `<span class="ico">${icon(t)}</span><span class="t">${esc(t.Title)}${t.IsHidden ? '<span class="hidden-tag">hidden</span>' : ''}</span><span class="done"></span>`;
+      tb.dataset.topic = t.TopicId;
       tb.onclick = () => openTopic(t, tb);
+      topicButtons[t.TopicId] = tb;
       kids.appendChild(tb);
     });
     renderUnits(m.Modules || [], kids, depth + 1);
@@ -366,11 +439,15 @@ function renderUnits(mods, el, depth) {
 
 async function load() {
   document.getElementById('back').href = `/d2l/home/${ou}`;
-  const [course, me, access, toc] = await Promise.all([
-    get(`${LP}/courses/${ou}`), get(`${LP}/users/whoami`),
-    get(`${LP}/enrollments/myenrollments/${ou}/access`), get(`${LE}/${ou}/content/toc`)
+  // Calls every role may make. One refused call must not blank the page, so each is caught.
+  const [enrol, me, toc] = await Promise.all([
+    get(`${LP}/enrollments/myenrollments/${ou}`).catch(() => ({})),
+    get(`${LP}/users/whoami`).catch(() => ({})),
+    get(`${LE}/${ou}/content/toc`)
   ]);
-  const role = (access.Access && access.Access.ClasslistRoleName) || '';
+  const course = { Name: (enrol.OrgUnit && enrol.OrgUnit.Name) || 'This course' };
+  meId = me.Identifier;
+  const role = (enrol.Access && enrol.Access.ClasslistRoleName) || '';
   teacher = /teacher|instructor/i.test(role);
   applyConfig(cfg);   // re-run so teachers see the settings link
   document.getElementById('course').textContent = course.Name;
@@ -399,7 +476,8 @@ async function load() {
   count(toc.Modules);
   if (teacher) {
     const cl = await get(`${LE}/${ou}/classlist/`).catch(() => []);
-    const students = cl.filter(p => /student/i.test(p.ClasslistRoleDisplayName || '')).length;
+    cl.filter(p => /student/i.test(p.ClasslistRoleDisplayName || '')).forEach(p => studentIds.add(String(p.Identifier)));
+    const students = studentIds.size;
     stats.innerHTML = `<div class="stat"><span>Students</span><b>${students}</b></div>
       <div class="stat"><span>Topics</span><b>${topics}</b></div>
       <div class="stat"><span>Hidden topics</span><b>${hidden}</b></div>
@@ -412,6 +490,10 @@ async function load() {
       ? mine.map(g => `<div class="stat"><span>${esc(g.GradeObjectName)}</span><b>${esc(g.DisplayedGrade || '')}</b></div>`).join('')
       : `<div class="card"><div class="s">No marks released yet.</div></div>`;
   }
+  const allTopics = [];
+  const walk = ms => (ms || []).forEach(m => { (m.Topics || []).forEach(t => allTopics.push(t)); walk(m.Modules); });
+  walk(toc.Modules);
+  loadCompletion(allTopics);
 }
 load().catch(e => { document.getElementById('units').innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`; });
 </script>

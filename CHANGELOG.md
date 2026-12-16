@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8 (2026-12-15)
+
+- **Fix:** students got "Could not load: 403" in the portal. The course-details call is teacher-only; the portal now reads the course name from the viewer's own enrolment, and no single refused call can blank the page.
+- Completion in the units list: a tick on each completed topic and "done / total" per unit for students; "completed / class size" per topic for teachers. Read from Brightspace's topic completion records.
+- Topics opened in the portal now count as visited in Brightspace (it loads Brightspace's own topic page invisibly, once per topic), so Class Progress and auto-complete topics stay accurate. Verified in the sandbox.
+- Settings: `panels.completion` and `tracking.recordVisits` (both on), with switches on the wizard's Layout step.
+
 ## 0.7 (2026-12-15)
 
 - New `course-admin.html`: replacement for Edit Course. Reads the course's own Course Administration page live, so it shows exactly the tools the viewer's role allows (37 in the HDSB sandbox). Tools grouped by task, A–Z view, search with `/`, most-used row per viewer, link back to the original page.

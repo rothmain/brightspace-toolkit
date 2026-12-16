@@ -25,7 +25,8 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "left": "pinned", "right": "pinned",    // "pinned" (docked) | "hidden"
     "zoomMin": 50, "zoomMax": 300           // lesson zoom range in %
   },
-  "panels": { "due": true, "announcements": true, "stats": true },
+  "panels": { "due": true, "announcements": true, "stats": true, "completion": true },
+  "tracking": { "recordVisits": true },   // portal views count in Brightspace completion and Class Progress
   "labels": { "units": "Units", "side": "This course", "openNewTab": "Open in new tab ↗" },
   "icons": {
     "style": "duotone",             // "duotone" | "mono" | "light"

@@ -20,3 +20,5 @@ The goal is a framework other teachers can use to set up their own courses easil
 - Custom links: Same window, Same window no navbar, New window/tab. The **create** form has an icon picker and **Limit to specific roles**; the edit form for an existing link showed neither.
 - Course Administration icons come from Brightspace's built-in image library and cannot be changed; the toolkit replaces the page instead, reading its links live.
 - `.js` files in course files are served as `application/x-javascript` with `nosniff` and load fine as ES modules.
+- Students cannot call `GET /d2l/api/lp/{v}/courses/{ou}` (403); `GET /d2l/api/lp/{v}/enrollments/myenrollments/{ou}` gives any role the course name and their role.
+- Topic completion: `GET /d2l/api/le/{v}/{ou}/content/topics/{topicId}/completions/` lists completion records (teachers see the class). Opening `/d2l/le/content/{ou}/viewContent/{topicId}/View` records the visit and auto-completion.
