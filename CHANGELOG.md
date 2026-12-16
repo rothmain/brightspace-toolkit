@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24 (2026-12-15)
+
+- The navbar links are centred under the top row, so both header rows share the same centre line (portal and Course Admin pages).
+
 ## 0.23 (2026-12-15)
 
 - The course name at the top is centred in the space between the logo and the icons on the right (portal and Course Admin pages).

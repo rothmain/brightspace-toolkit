@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.23';
+export const TOOLKIT_VERSION = '0.24';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -223,7 +223,7 @@ export function applyCourseTitle(cfg) {
   run();
 }
 
-// Centre the course name in the space between the logo and the icons on the right
+// Centre the course name between the logo and the icons, and centre the navbar links under the top row
 function centreTitle(top) {
   const mh = top.querySelector('d2l-labs-navigation-main-header');
   if (mh && mh.shadowRoot && !mh.shadowRoot.querySelector('#portal-title-centre')) {
@@ -236,7 +236,9 @@ function centreTitle(top) {
     const s = top.createElement('style'); s.id = 'portal-title-centre';
     s.textContent = 'd2l-labs-navigation-main-header .d2l-labs-navigation-header-left,.d2l-navigation-s-header-logo-area{flex:1 1 auto!important;min-width:0;display:flex!important}' +
                     '.d2l-navigation-s-title-container{flex:1 1 auto!important;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-                    '.d2l-navigation-s-title-divider{display:none!important}';
+                    '.d2l-navigation-s-title-divider{display:none!important}' +
+                    '.d2l-navigation-s-main-wrapper{justify-content:center!important;width:100%!important}';   // navbar links centred under the top row
     top.head.appendChild(s);
+    [50, 600].forEach(ms => setTimeout(() => { try { top.defaultView.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));   // let the navbar re-measure
   }
 }
