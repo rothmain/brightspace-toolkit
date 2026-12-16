@@ -398,9 +398,23 @@ function applyZoom() {
   // so text stays sharp, including Google Docs, Slides and Sheets. The frame is sized so it still fills the pane.
   const box = viewer.querySelector('.zoombox'), f = box && box.querySelector('iframe');
   if (!f) return;
-  box.style.width = box.style.height = '100%'; box.style.transform = '';
+  box.style.transform = '';
   const r = viewer.getBoundingClientRect();
-  f.style.zoom = z; f.style.width = (r.width / z) + 'px'; f.style.height = (r.height / z) + 'px';
+  const outside = !/^\//.test(f.getAttribute('src') || '');
+  if (outside && z > 1) {
+    // Google and other outside pages: keep the 100% layout, just bigger and centred, exactly like the
+    // preview while zooming. The portal can't scroll inside Google's frame, so the pane scrolls sideways.
+    const w = r.width * z;
+    viewer.style.overflowX = 'auto'; viewer.style.overflowY = 'hidden';
+    box.style.width = w + 'px'; box.style.height = '100%';
+    f.style.zoom = z; f.style.width = r.width + 'px'; f.style.height = (viewer.clientHeight / z) + 'px';
+    viewer.scrollLeft = (w - viewer.clientWidth) / 2;
+  } else {
+    // Course pages (and zooming out): the page lays itself out again at the new size and fits the pane
+    box.style.width = box.style.height = '100%';
+    viewer.style.overflowX = 'hidden'; viewer.scrollLeft = 0;
+    f.style.zoom = z; f.style.width = (r.width / z) + 'px'; f.style.height = (r.height / z) + 'px';
+  }
 }
 new ResizeObserver(() => { if (!pdfMode()) applyZoom(); }).observe(document.getElementById('viewer'));
 // While the zoom is moving, the frame is only stretched (cheap, smooth); a moment after it stops,
@@ -410,10 +424,24 @@ function setZoom(z) {
   st.zoom = Math.round(Math.min(ZMAX, Math.max(ZMIN, z)) * 100) / 100;
   showPct(st.zoom);
   const box = viewer.querySelector('.zoombox'), f = box && box.querySelector('iframe');
-  if (f) { box.style.transformOrigin = '0 0'; box.style.transform = `scale(${st.zoom / (+f.style.zoom || 1)})`; }
+  if (f) {
+    // Grow from the top middle, like the page itself is centred; GPU layer + short ease keep it smooth
+    box.style.transformOrigin = `${viewer.scrollLeft + viewer.clientWidth / 2}px 0`; box.style.willChange = 'transform'; box.style.transition = 'transform .09s ease-out';
+    box.style.transform = `scale(${st.zoom / (+f.style.zoom || 1)})`;
+  }
   clearTimeout(zTimer);
-  zTimer = setTimeout(() => { applyZoom(); save(); }, f ? 250 : 0);
+  zTimer = setTimeout(commitZoom, f ? (dragging ? 1500 : 400) : 0);
 }
+let dragging = false;
+function commitZoom() {
+  clearTimeout(zTimer);
+  const box = viewer.querySelector('.zoombox');
+  if (box) { box.style.transition = ''; box.style.willChange = ''; }
+  applyZoom(); save();
+}
+slider.addEventListener('pointerdown', () => { dragging = true; });
+window.addEventListener('pointerup', () => { if (dragging) { dragging = false; commitZoom(); } });
+slider.addEventListener('change', () => { dragging = false; commitZoom(); });   // keyboard / release
 slider.addEventListener('input', () => { let v = +slider.value; if (Math.abs(v - 100) <= 5) v = 100; pdfMode() ? setPdfZoom(v / 100) : setZoom(v / 100); });  // snaps to 100%
 slider.addEventListener('dblclick', () => pdfMode() ? setPdfZoom(1) : setZoom(1));
 document.getElementById('zPct').onclick = () => pdfMode() ? setPdfZoom(1) : setZoom(1);

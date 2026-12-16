@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20 (2026-12-15)
+
+- Zoom grows from the top middle of what you're looking at, not the top-left corner.
+- Smoother zoom: the stretched preview runs on the graphics card with a short ease; dragging the slider waits until you let go before the sharp redraw, and Ctrl + wheel waits 0.4 s after the last step.
+- Google files zoomed above 100% stay centred and keep their 100% layout, so the sharp result lands exactly where the preview was. The lesson pane scrolls sideways when the page is wider than it (the portal can't scroll inside Google's frame). Course pages still lay themselves out again to fit.
+
 ## 0.19 (2026-12-15)
 
 - One slim top bar (40px, thin accent line): panel buttons, the lesson title, a small grey zoom, "Open in new tab" and full screen. The separate lesson title bar is gone and the lesson starts just under the top bar, so the content gets the extra height.
