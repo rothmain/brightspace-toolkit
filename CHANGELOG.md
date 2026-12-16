@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19 (2026-12-15)
+
+- One slim top bar (40px, thin accent line): panel buttons, the lesson title, a small grey zoom, "Open in new tab" and full screen. The separate lesson title bar is gone and the lesson starts just under the top bar, so the content gets the extra height.
+- Removed the name and role badge from the top bar (Brightspace already shows who you are).
+- Smooth zoom: while the slider or Ctrl + wheel is moving, the lesson is only stretched; a quarter second after it stops, the page is laid out again sharply. (Re-laying out on every step made it shake.)
+- Full screen keeps the slim bar (title, zoom, new tab, exit) and hides everything else.
+
 ## 0.18 (2026-12-15)
 
 - The zoom slider now works for **Google Docs, Slides and Sheets** too, and stays sharp. The portal zooms frames with CSS `zoom` instead of a scale transform, so the page inside lays itself out again at the larger size instead of being stretched (this was also the cause of the earlier blur). Course pages use the same method.
