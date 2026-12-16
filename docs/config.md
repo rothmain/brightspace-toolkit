@@ -21,6 +21,7 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "text": "#1f2933"
   },
   "layout": {
+    "unitStyle": "bands",   // bands | bold | plain — how units and sub-units stand out from topics
     "leftWidth": 352, "rightWidth": 384,    // starting panel widths in px
     "left": "pinned", "right": "pinned",    // "pinned" (docked) | "hidden"
     "zoomMin": 50, "zoomMax": 300           // lesson zoom range in %

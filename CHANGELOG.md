@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10 (2026-12-15)
+
+- Units stand out from topics in the portal's units list. New setting `layout.unitStyle`:
+  - `bands` (default): top-level units are solid bars in the course's main colour; sub-units ("lessons", folders inside a unit) are tinted with an accent bar and a folder icon; topics stay plain, with a guide line showing what belongs to which unit.
+  - `bold`: no fills, units in bold main colour with an underline, sub-units with an accent bar.
+  - `plain`: the previous look.
+- Wizard Layout step: "How units stand out from topics".
+- Edit mode widens the units panel to 420px (not saved) so the controls don't squeeze the titles.
+
 ## 0.9 (2026-12-15)
 
 - Teacher **edit mode** in the portal (pencil beside Units): for every unit and topic, an eye to hide or show it, a ⋯ editor for title and start, end and due dates, and tick boxes to hide or show several at once. Changes save straight to Brightspace; a "More in Brightspace" link covers everything else.

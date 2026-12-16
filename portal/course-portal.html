@@ -69,7 +69,7 @@
   .row > button.main { flex: 1; min-width: 0; }
   .row .ctl { display: none; align-items: center; gap: 1px; flex: none; }
   body.editing .row .ctl { display: flex; }
-  body.editing .row:hover { background: var(--bg); }
+  body.editing .trow:hover { background: var(--bg); }
   body.editing .row.is-hidden > button.main { opacity: .62; }
   .ctl .sel { width: 15px; height: 15px; margin: 0 4px; accent-color: var(--accent); cursor: pointer; }
   .ctl .iconbtn { width: 26px; height: 26px; }
@@ -114,6 +114,30 @@
   .topic .done { flex: none; font-size: .72rem; color: var(--muted); margin-left: 6px; white-space: nowrap; }
   .topic.complete .done { color: #1a7f37; font-weight: 700; }
   .unit .count { margin-left: auto; font-size: .72rem; color: var(--muted); font-weight: 400; padding-left: 6px; white-space: nowrap; }
+  .unit .uico { display: none; width: 16px; height: 16px; flex: none; }
+  /* Unit styles (settings: layout.unitStyle) — colours come from the course theme */
+  /* bands: units are solid bars in the main colour, sub-units tinted with an accent bar, topics plain */
+  body[data-unit-style="bands"] .unit.lvl0 { margin-top: 6px; }
+  body[data-unit-style="bands"] .unit.lvl0 > .row { background: var(--primary); color: var(--on-primary); }
+  body[data-unit-style="bands"] .unit.lvl0 > .row > button.main { font-weight: 700; font-size: 1.02rem; padding: 9px 10px; }
+  body[data-unit-style="bands"] .unit.lvl0 > .row > button.main:hover { background: rgba(255,255,255,.12); }
+  body[data-unit-style="bands"] .unit.lvl0 > .row :is(.chev, .count, .iconbtn) { color: inherit; opacity: .85; }
+  body[data-unit-style="bands"] .unit.lvl0 > .row .eye[aria-pressed="true"] { color: inherit; opacity: 1; }
+  body[data-unit-style="bands"] .unit.subunit { margin-top: 4px; }
+  body[data-unit-style="bands"] .unit.subunit > .row { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); color: var(--primary); }
+  body[data-unit-style="bands"] .unit.subunit > .row > button.main { font-weight: 700; padding-left: 12px; }
+  body[data-unit-style="bands"] .unit.subunit > .row > button.main:hover { background: rgba(0,0,0,.04); }
+  body[data-unit-style="bands"] .unit.subunit > .row .uico { display: block; color: var(--accent); }
+  body[data-unit-style="bands"] .unit > .kids { margin-left: 10px; padding: 4px 0 4px 8px; border-left: 2px solid var(--line); }
+  /* bold: no fills; units in the main colour with an underline, sub-units with an accent bar */
+  body[data-unit-style="bold"] .unit.lvl0 > .row { border-bottom: 2px solid var(--primary); border-radius: 0; margin-top: 8px; }
+  body[data-unit-style="bold"] .unit.lvl0 > .row > button.main { font-weight: 800; font-size: 1.04rem; color: var(--primary); }
+  body[data-unit-style="bold"] .unit.subunit > .row { box-shadow: inset 3px 0 0 var(--accent); border-radius: 0 8px 8px 0; }
+  body[data-unit-style="bold"] .unit.subunit > .row > button.main { font-weight: 700; color: var(--primary); padding-left: 12px; }
+  body[data-unit-style="bold"] .unit.subunit > .row .uico { display: block; color: var(--accent); }
+  body[data-unit-style="bold"] .unit > .kids { margin-left: 10px; padding-left: 8px; border-left: 1px dashed var(--line); }
+  /* topics stay light in every style */
+  body[data-unit-style="bands"] .topic, body[data-unit-style="bold"] .topic { font-weight: 400; }
 
   /* Lesson + zoom */
   /* Title left, zoom slider centred, "new tab" far right */
@@ -231,6 +255,7 @@ let cfg, cfgSource;
 function applyConfig(c) {
   cfg = c;
   applyColours(c);
+  document.body.dataset.unitStyle = (c.layout && c.layout.unitStyle) || 'bands';
   const mark = document.getElementById('mark'), b = c.brand || {};
   if (b.mark && b.showMarkInHeader !== false) { mark.src = b.mark + (b.version ? '?v=' + b.version : ''); mark.alt = b.name || ''; mark.hidden = false; }
   else mark.hidden = true;
@@ -490,11 +515,11 @@ function paintRow(key) {
 function renderUnits(mods, el, depth) {
   mods.forEach((m, i) => {
     const u = document.createElement('div');
-    u.className = 'unit' + (depth === 0 && i === 0 ? ' open' : '');
+    u.className = 'unit ' + (depth === 0 ? 'lvl0' : 'subunit') + (depth === 0 && i === 0 ? ' open' : '');
     u.dataset.module = m.ModuleId;
     const key = 'm' + m.ModuleId;
     const row = document.createElement('div'); row.className = 'row urow';
-    row.innerHTML = `<button class="main"><span class="chev">▶</span><span class="label"></span><span class="count"></span></button>` + controls(key, m.Title);
+    row.innerHTML = `<button class="main"><span class="chev">▶</span><svg class="uico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg><span class="label"></span><span class="count"></span></button>` + controls(key, m.Title);
     row.querySelector('.main').onclick = () => u.classList.toggle('open');
     items[key] = { kind: 'module', id: m.ModuleId, data: m, row };
     const kids = document.createElement('div'); kids.className = 'kids';
@@ -636,7 +661,7 @@ document.getElementById('tEdit').onclick = e => {
   document.body.classList.toggle('editing', on);
   e.currentTarget.setAttribute('aria-pressed', on);
   if (!on) { document.querySelectorAll('.editbox').forEach(b => b.remove()); apply(); }
-  else if (clamp(st.lw) < 340) main.style.setProperty('--lw', clamp(340) + 'px');   // room for the controls, not saved
+  else if (clamp(st.lw) < 420) main.style.setProperty('--lw', clamp(420) + 'px');   // room for the controls, not saved
   if (on && P.left.dataset.state === 'hidden') show('left', canPin('left') ? 'pinned' : 'overlay');
 };
 function refreshStats() {

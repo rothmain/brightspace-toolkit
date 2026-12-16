@@ -3,7 +3,7 @@
    Holds the default settings, settings loading, colour helpers, the icon library and the
    Course Administration tool catalogue. Nothing here belongs to one teacher, school or board. */
 
-export const TOOLKIT_VERSION = '0.9';
+export const TOOLKIT_VERSION = '0.10';
 export const CONFIG_FILE = 'portal-config.json';
 
 /* ---------- Default settings (every key a tool reads has a default here) ---------- */
@@ -18,7 +18,7 @@ export const DEFAULT_CONFIG = {
   schemaVersion: 1,
   brand: { name: '', mark: '', logo: '', logoLayout: 'mark+name', showMarkInHeader: true, version: 0 },
   colors: { primary: '#006fbf', accent: '#006fbf', background: '#f4f6f9', surface: '#ffffff', text: '#1f2933' },
-  layout: { leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
+  layout: { unitStyle: 'bands', leftWidth: 352, rightWidth: 384, left: 'pinned', right: 'pinned', zoomMin: 50, zoomMax: 300 },
   panels: { due: true, announcements: true, stats: true, completion: true },
   tracking: { recordVisits: true },
   editing: { enabled: true, confirmShow: true },   // teacher edit mode in the portal's units list   // count portal views in Brightspace completion and Class Progress
