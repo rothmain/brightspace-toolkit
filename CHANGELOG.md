@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18 (2026-12-15)
+
+- The zoom slider now works for **Google Docs, Slides and Sheets** too, and stays sharp. The portal zooms frames with CSS `zoom` instead of a scale transform, so the page inside lays itself out again at the larger size instead of being stretched (this was also the cause of the earlier blur). Course pages use the same method.
+- Over a Google document the hint says to use the slider: Ctrl + wheel there is Google's frame, and Chrome zooms the whole page.
+
 ## 0.17 (2026-12-15)
 
 - **Full screen** button in the lesson bar: hides the units list, side panel and portal header, covers Brightspace's own header and navbar, and asks the browser for true full screen. The button again (or Esc) brings everything back.

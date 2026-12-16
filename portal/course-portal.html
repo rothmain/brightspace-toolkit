@@ -398,13 +398,17 @@ function watchPdf(f) {   // once pdf.js is ready, follow its zoom (its own butto
 }
 function applyZoom() {
   if (pdfMode()) { const app = pdfApp(); showPct(app ? app.pdfViewer.currentScale : 1); const b = viewer.querySelector('.zoombox'); if (b) { b.style.width = b.style.height = '100%'; b.style.transform = ''; } return; }
-  const own = document.querySelector('.lesson').classList.contains('own-zoom');
-  const z = own ? 1 : st.zoom;   // the portal zoom only scales course pages; viewers zoom themselves
-  document.getElementById('zPct').textContent = Math.round(z * 100) + '%';
-  slider.value = Math.round(z * 100);
-  const box = viewer.querySelector('.zoombox');
-  if (box) { box.style.width = (100 / z) + '%'; box.style.height = (100 / z) + '%'; box.style.transform = `scale(${z})`; }
+  const z = st.zoom;
+  showPct(z);
+  // CSS zoom (not a scale transform): the page inside the frame lays itself out again at the larger size,
+  // so text stays sharp, including Google Docs, Slides and Sheets. The frame is sized so it still fills the pane.
+  const box = viewer.querySelector('.zoombox'), f = box && box.querySelector('iframe');
+  if (!f) return;
+  box.style.width = box.style.height = '100%'; box.style.transform = '';
+  const r = viewer.getBoundingClientRect();
+  f.style.zoom = z; f.style.width = (r.width / z) + 'px'; f.style.height = (r.height / z) + 'px';
 }
+new ResizeObserver(() => { if (!pdfMode()) applyZoom(); }).observe(document.getElementById('viewer'));
 function setZoom(z) { st.zoom = Math.round(Math.min(ZMAX, Math.max(ZMIN, z)) * 100) / 100; applyZoom(); save(); }
 slider.addEventListener('input', () => { let v = +slider.value; if (Math.abs(v - 100) <= 5) v = 100; pdfMode() ? setPdfZoom(v / 100) : setZoom(v / 100); });  // snaps to 100%
 slider.addEventListener('dblclick', () => pdfMode() ? setPdfZoom(1) : setZoom(1));
@@ -526,10 +530,9 @@ function openTopic(t, btn) {
   const src = embedUrl(t);
   if (src) {
     const bsViewer = src.startsWith('/d2l/le/content/');
-    const ownZoom = !bsViewer && !(src.startsWith('/content/') && showsInBrowser(src));   // Google, YouTube: they zoom themselves
-    document.querySelector('.lesson').classList.toggle('own-zoom', ownZoom);
+    document.querySelector('.lesson').classList.remove('own-zoom');
     document.querySelector('.lesson').classList.toggle('pdf-zoom', bsViewer);
-    viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div>` + (ownZoom ? '' : '<span class="hint">Ctrl + wheel to zoom</span>');
+    viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div>` + (src.startsWith('/') ? '<span class="hint">Ctrl + wheel to zoom</span>' : '<span class="hint">Use the A — A slider to zoom</span>');
     const fr = viewer.querySelector('iframe');
     hookFrame(fr);
     if (bsViewer) fr.addEventListener('load', () => { trimViewer(fr); watchPdf(fr); });
