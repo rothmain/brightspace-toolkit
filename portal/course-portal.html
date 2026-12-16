@@ -154,7 +154,14 @@
   .zoom .pct:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
   @media (max-width: 720px) { .lesson-head { grid-template-columns: 1fr auto; } .lesson-head .right { display: none; } }
   .viewer { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-  .lesson.own-zoom .zoom { visibility: hidden; }   /* viewers with their own zoom (Brightspace, Google) */
+  .lesson.own-zoom .zoom { visibility: hidden; }
+  .lesson-head .right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  #tFull { width: 28px; height: 28px; }
+  /* Full screen: only the lesson, edge to edge */
+  body.focus header, body.focus .sidepanel, body.focus .handle { display: none !important; }
+  body.focus main { inset: 0; padding: 0; grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
+  body.focus .lesson { border-radius: 0; border: 0; }
+  body.focus .lesson-head { padding: 4px 10px; }   /* viewers with their own zoom (Brightspace, Google) */
   .zoombox { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
   .zoombox iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
   .empty { padding: 40px; color: var(--muted); text-align: center; }
@@ -211,7 +218,8 @@
         <span class="zi big" aria-hidden="true">A</span>
         <button class="pct" id="zPct" title="Reset to 100%">100%</button>
       </div>
-      <div class="right"><a id="lopen" href="#" target="_blank" style="display:none">Open in new tab ↗</a></div>
+      <div class="right"><a id="lopen" href="#" target="_blank" style="display:none">Open in new tab ↗</a>
+        <button class="iconbtn" id="tFull" title="Full screen (Esc to leave)" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
     </div>
     <div class="viewer" id="viewer"><div class="empty">Pick a topic from the units list. Ctrl + mouse wheel zooms the lesson.</div></div>
   </section>
@@ -363,7 +371,33 @@ apply();
 
 /* ---------- Zoom on the lesson pane ---------- */
 const viewer = document.getElementById('viewer');
+// Brightspace's document viewer is pdf.js on this same site: the portal zoom drives its zoom,
+// so the document scales sharply and nothing else on screen changes.
+function pdfApp() {
+  try {
+    const f = viewer.querySelector('iframe'); if (!f) return null;
+    const inner = f.contentDocument.querySelector('iframe.d2l-fileviewer-rendered-pdf');
+    const app = inner && inner.contentWindow.PDFViewerApplication;
+    return app && app.pdfViewer && app.pdfDocument ? app : null;
+  } catch (e) { return null; }
+}
+const pdfMode = () => document.querySelector('.lesson').classList.contains('pdf-zoom');
+function setPdfZoom(z) {
+  const app = pdfApp(); if (!app) return;
+  app.pdfViewer.currentScale = Math.min(ZMAX, Math.max(ZMIN, z));
+}
+function showPct(z) { document.getElementById('zPct').textContent = Math.round(z * 100) + '%'; slider.value = Math.round(z * 100); }
+function watchPdf(f) {   // once pdf.js is ready, follow its zoom (its own buttons and Ctrl + wheel over the page)
+  let tries = 0;
+  const t = setInterval(() => {
+    if (viewer.querySelector('iframe') !== f) return clearInterval(t);
+    const app = pdfApp();
+    if (app) { clearInterval(t); showPct(app.pdfViewer.currentScale); app.eventBus.on('scalechanging', e => { if (viewer.querySelector('iframe') === f) showPct(e.scale); }); }
+    else if (++tries > 60) clearInterval(t);
+  }, 250);
+}
 function applyZoom() {
+  if (pdfMode()) { const app = pdfApp(); showPct(app ? app.pdfViewer.currentScale : 1); const b = viewer.querySelector('.zoombox'); if (b) { b.style.width = b.style.height = '100%'; b.style.transform = ''; } return; }
   const own = document.querySelector('.lesson').classList.contains('own-zoom');
   const z = own ? 1 : st.zoom;   // the portal zoom only scales course pages; viewers zoom themselves
   document.getElementById('zPct').textContent = Math.round(z * 100) + '%';
@@ -372,10 +406,14 @@ function applyZoom() {
   if (box) { box.style.width = (100 / z) + '%'; box.style.height = (100 / z) + '%'; box.style.transform = `scale(${z})`; }
 }
 function setZoom(z) { st.zoom = Math.round(Math.min(ZMAX, Math.max(ZMIN, z)) * 100) / 100; applyZoom(); save(); }
-slider.addEventListener('input', () => { let v = +slider.value; if (Math.abs(v - 100) <= 5) v = 100; setZoom(v / 100); });  // snaps to 100%
-slider.addEventListener('dblclick', () => setZoom(1));
-document.getElementById('zPct').onclick = () => setZoom(1);
-function onWheel(e) { if (!e.ctrlKey || document.querySelector('.lesson').classList.contains('own-zoom')) return; e.preventDefault(); setZoom(st.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }
+slider.addEventListener('input', () => { let v = +slider.value; if (Math.abs(v - 100) <= 5) v = 100; pdfMode() ? setPdfZoom(v / 100) : setZoom(v / 100); });  // snaps to 100%
+slider.addEventListener('dblclick', () => pdfMode() ? setPdfZoom(1) : setZoom(1));
+document.getElementById('zPct').onclick = () => pdfMode() ? setPdfZoom(1) : setZoom(1);
+function onWheel(e) {
+  if (!e.ctrlKey) return;
+  e.preventDefault();   // never let Ctrl + wheel zoom the whole page
+  if (pdfMode()) { const app = pdfApp(); if (app) setPdfZoom(app.pdfViewer.currentScale * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); return; }
+  if (document.querySelector('.lesson').classList.contains('own-zoom')) return; setZoom(st.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }
 document.querySelector('.lesson').addEventListener('wheel', onWheel, { passive: false });
 // Pages from this course run on the same site, so Ctrl + wheel works inside them too.
 // Google Docs and other outside pages keep the wheel to themselves; use the - / + buttons there.
@@ -387,7 +425,13 @@ function trimViewer(f) {
     const st = d.createElement('style');
     st.textContent = '.d2l-popup-printdownload{display:none!important}';
     d.head.appendChild(st);
-    [100, 800, 2500, 5000].forEach(ms => setTimeout(() => { try { w.dispatchEvent(new Event('resize')); } catch (e) {} }, ms));
+    [100, 800, 2500, 5000].forEach(ms => setTimeout(() => {
+      try {
+        w.dispatchEvent(new Event('resize'));
+        const inner = d.querySelector('iframe.d2l-fileviewer-rendered-pdf');
+        if (inner && !inner.__hooked) { inner.__hooked = true; inner.contentWindow.addEventListener('wheel', onWheel, { passive: false, capture: true }); }
+      } catch (e) {}
+    }, ms));
   } catch (e) { /* not reachable: leave it as Brightspace shows it */ }
 }
 function hookFrame(f) {
@@ -400,6 +444,39 @@ function hookFrame(f) {
     } catch (e) { /* outside page: no access */ }
   });
 }
+
+/* ---------- Full screen: just the lesson ----------
+   The portal runs inside Brightspace's page on the same site, so it can make its own frame fill the screen. */
+const fsDoc = (() => { try { return window.frameElement ? window.top.document : document; } catch (e) { return document; } })();
+const fsTarget = () => { try { return window.frameElement || document.documentElement; } catch (e) { return document.documentElement; } };
+// The portal's frame also covers Brightspace's header and navbar, so the lesson gets the whole window
+// even where the browser won't go full screen.
+let frameStyle = null;
+function coverPage(on) {
+  try {
+    const f = window.frameElement; if (!f) return;
+    if (on) { frameStyle = f.getAttribute('style'); f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;border:0;background:#fff;'; }
+    else if (frameStyle !== null || f.style.position === 'fixed') { frameStyle ? f.setAttribute('style', frameStyle) : f.removeAttribute('style'); frameStyle = null; }
+  } catch (e) {}
+}
+function setFocus(on) {
+  document.body.classList.toggle('focus', on);
+  coverPage(on);
+  const b = document.getElementById('tFull');
+  b.setAttribute('aria-pressed', on); b.title = on ? 'Leave full screen (Esc)' : 'Full screen (Esc to leave)';
+  b.innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>'
+                   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+}
+document.getElementById('tFull').onclick = async () => {
+  const on = !document.body.classList.contains('focus');
+  setFocus(on);
+  try {
+    if (on && !fsDoc.fullscreenElement) await fsTarget().requestFullscreen();
+    if (!on && fsDoc.fullscreenElement) await fsDoc.exitFullscreen();
+  } catch (e) { /* browser said no: the panels are still hidden, which is most of the gain */ }
+};
+fsDoc.addEventListener('fullscreenchange', () => { if (!fsDoc.fullscreenElement && document.body.classList.contains('focus')) setFocus(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('focus') && !fsDoc.fullscreenElement) setFocus(false); });
 
 /* ---------- Content ---------- */
 function icon(t) {
@@ -448,15 +525,17 @@ function openTopic(t, btn) {
   open.href = newTabUrl(t); open.style.display = '';
   const src = embedUrl(t);
   if (src) {
-    const ownZoom = !(src.startsWith('/content/') && showsInBrowser(src));   // Google, YouTube, Brightspace's document viewer
+    const bsViewer = src.startsWith('/d2l/le/content/');
+    const ownZoom = !bsViewer && !(src.startsWith('/content/') && showsInBrowser(src));   // Google, YouTube: they zoom themselves
     document.querySelector('.lesson').classList.toggle('own-zoom', ownZoom);
+    document.querySelector('.lesson').classList.toggle('pdf-zoom', bsViewer);
     viewer.innerHTML = `<div class="zoombox"><iframe src="${esc(src)}" allow="fullscreen" title="${esc(t.Title)}"></iframe></div>` + (ownZoom ? '' : '<span class="hint">Ctrl + wheel to zoom</span>');
     const fr = viewer.querySelector('iframe');
     hookFrame(fr);
-    if (src.startsWith('/d2l/le/content/')) fr.addEventListener('load', () => trimViewer(fr));
+    if (bsViewer) fr.addEventListener('load', () => { trimViewer(fr); watchPdf(fr); });
     setTimeout(() => { const h = viewer.querySelector('.hint'); if (h) h.remove(); }, 4000);
   } else {
-    document.querySelector('.lesson').classList.add('own-zoom');
+    document.querySelector('.lesson').classList.add('own-zoom'); document.querySelector('.lesson').classList.remove('pdf-zoom');
     const folder = /drive\.google\.com\/drive\/.*folders\//.test(t.Url || '');   // Google won't show folders inside other pages
     viewer.innerHTML = `<div class="empty">${folder ? 'Google Drive folders open in their own tab.' : "This link can't be shown inside the page."}<br><br><a class="btn primary" href="${esc(t.Url)}" target="_blank" rel="noopener">${folder ? 'Open the folder' : 'Open it'} in a new tab ↗</a></div>`;
   }

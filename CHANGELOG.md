@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17 (2026-12-15)
+
+- **Full screen** button in the lesson bar: hides the units list, side panel and portal header, covers Brightspace's own header and navbar, and asks the browser for true full screen. The button again (or Esc) brings everything back.
+- Zoom no longer enlarges the whole page:
+  - Word / PowerPoint / Excel in Brightspace's viewer: the portal's zoom slider and Ctrl + wheel drive the viewer's own zoom, so the document scales sharply and the toolbars and panels stay the same size. The viewer's + / – and the slider stay in step.
+  - Ctrl + wheel anywhere over the lesson bar or a course page no longer triggers the browser's page zoom.
+  - Google files keep their own view; their preview has no zoom, so use full screen for more room.
+
 ## 0.16 (2026-12-15)
 
 - More room for content: the portal's zoom now only scales course pages (HTML lessons). Brightspace's document viewer, Google files and videos show at normal size with their own zoom, and the portal's zoom slider hides for them. (Before, a 185% portal zoom also blew up the viewers' toolbars.)
