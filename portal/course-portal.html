@@ -401,8 +401,11 @@ function icon(t) {
 }
 function embedUrl(t) {
   const u = t.Url || ''; let m;
-  if ((m = u.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([^/]+)/))) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
-  if ((m = u.match(/drive\.google\.com\/file\/d\/([^/]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  // Google files: 'preview' = clean read-only view; 'editor' = the full Google editor, as Brightspace shows it
+  // (people with edit rights can edit in place). Setting: embeds.google
+  const editor = (cfg.embeds && cfg.embeds.google) === 'editor';
+  if ((m = u.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([^/]+)/))) return `https://docs.google.com/${m[1]}/d/${m[2]}/${editor ? 'edit?rm=embedded' : 'preview'}`;
+  if ((m = u.match(/drive\.google\.com\/file\/d\/([^/]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;   // Word, PDF, video etc. kept in Drive
   if ((m = u.match(/docs\.google\.com\/forms\/d\/(e\/)?([^/]+)/))) return `https://docs.google.com/forms/d/${m[1] || ''}${m[2]}/viewform?embedded=true`;
   if ((m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/))) return `https://www.youtube.com/embed/${m[1]}`;
   if (u.startsWith('/content/')) return showsInBrowser(u) ? u : brightspaceViewer(t);
@@ -427,7 +430,8 @@ function openTopic(t, btn) {
     hookFrame(viewer.querySelector('iframe'));
     setTimeout(() => { const h = viewer.querySelector('.hint'); if (h) h.remove(); }, 4000);
   } else {
-    viewer.innerHTML = `<div class="empty">This link can't be shown inside the page.<br><br><a href="${esc(t.Url)}" target="_blank">Open it in a new tab</a></div>`;
+    const folder = /drive\.google\.com\/drive\/.*folders\//.test(t.Url || '');   // Google won't show folders inside other pages
+    viewer.innerHTML = `<div class="empty">${folder ? 'Google Drive folders open in their own tab.' : "This link can't be shown inside the page."}<br><br><a class="btn primary" href="${esc(t.Url)}" target="_blank" rel="noopener">${folder ? 'Open the folder' : 'Open it'} in a new tab ↗</a></div>`;
   }
   applyZoom();
   if (P.left.dataset.state === 'overlay') show('left', 'hidden');   // a popped-out units list closes once you pick

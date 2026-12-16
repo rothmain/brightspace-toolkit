@@ -27,6 +27,7 @@ The portal and the setup wizard share this file. It lives in the same course fol
     "zoomMin": 50, "zoomMax": 300           // lesson zoom range in %
   },
   "panels": { "due": true, "announcements": true, "stats": true, "completion": true },
+  "embeds": { "google": "preview" },   // preview | editor — how Google Docs, Slides and Sheets open
   "tracking": { "recordVisits": true },   // portal views count in Brightspace completion and Class Progress
   "editing": { "enabled": true, "confirmShow": true },   // teacher edit mode; ask before showing content
   "labels": { "units": "Units", "side": "This course", "openNewTab": "Open in new tab ↗" },

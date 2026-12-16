@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14 (2026-12-15)
+
+- New setting `embeds.google` (wizard, Layout step): Google Docs, Slides and Sheets open as a clean read-only **preview** (default) or in the full Google **editor**, as Brightspace's Content page shows them. With the editor, anyone with edit access in Drive can edit in place.
+- Files kept in Drive (Word, PDF, video) open in Google's file preview. Checked against a real course: Docs, Slides, Drive files and Forms all open inside the portal.
+- Drive folders can't be shown inside another page with an HDSB Google account (Google returns 403), so they now show an "Open the folder in a new tab" button.
+
 ## 0.13 (2026-12-15)
 
 - Word, PowerPoint, Excel and other files a browser can't display now open inside the portal through Brightspace's own document viewer (the same converted view, page list, print and download as the Content page) instead of downloading. Web pages, PDFs, images, audio and video still load directly. "Open in new tab" for those files goes to the Brightspace topic page.

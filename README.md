@@ -40,4 +40,4 @@ More in [docs/design-principles.md](docs/design-principles.md).
 
 ## Status
 
-Prototype, version 0.13. See [CHANGELOG.md](CHANGELOG.md).
+Prototype, version 0.14. See [CHANGELOG.md](CHANGELOG.md).

@@ -186,6 +186,9 @@
         <label class="f" for="sUnitStyle">How units stand out from topics</label>
         <select id="sUnitStyle" style="max-width:320px"><option value="bands">Coloured bars (units solid, sub-units tinted)</option><option value="bold">Bold text with lines, no fill</option><option value="plain">Plain</option></select>
         <div class="hint">Uses your course colours. Topics always stay in normal text.</div>
+        <label class="f" for="sGoogle">Google Docs, Slides and Sheets open as</label>
+        <select id="sGoogle" style="max-width:320px"><option value="preview">Clean preview (read-only, no Google menus)</option><option value="editor">Full Google editor, like Brightspace</option></select>
+        <div class="hint">With the editor, anyone who has edit access in Drive can edit right in the portal. Students without edit access see it read-only either way.</div>
         <label class="f">Side panel sections</label>
         <label class="f" style="font-weight:400"><input type="checkbox" id="cDue"> Due soon</label>
         <label class="f" style="font-weight:400"><input type="checkbox" id="cNews"> Announcements</label>
@@ -456,6 +459,7 @@ bind('iName', e => e.value = cfg.brand.name, e => cfg.brand.name = e.value);
 bind('sLayout', e => e.value = cfg.brand.logoLayout, e => cfg.brand.logoLayout = e.value, 'change');
 bind('cHeaderMark', e => e.checked = cfg.brand.showMarkInHeader !== false, e => cfg.brand.showMarkInHeader = e.checked, 'change');
 bind('sUnitStyle', e => e.value = cfg.layout.unitStyle || 'bands', e => cfg.layout.unitStyle = e.value, 'change');
+bind('sGoogle', e => e.value = (cfg.embeds && cfg.embeds.google) || 'preview', e => { cfg.embeds = cfg.embeds || {}; cfg.embeds.google = e.value; }, 'change');
 bind('sLeft', e => e.value = cfg.layout.left, e => cfg.layout.left = e.value, 'change');
 bind('sRight', e => e.value = cfg.layout.right, e => cfg.layout.right = e.value, 'change');
 bind('rLeftW', e => { e.value = cfg.layout.leftWidth; $('vLeftW').textContent = e.value; }, e => { cfg.layout.leftWidth = +e.value; $('vLeftW').textContent = e.value; });
