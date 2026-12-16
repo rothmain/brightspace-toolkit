@@ -26,3 +26,4 @@ The goal is a framework other teachers can use to set up their own courses easil
 - API GETs can come back from the browser cache; use `cache: 'no-store'` for anything read before a write.
 - Office files in course files download if loaded directly. Brightspace converts them to PDF; `/d2l/le/content/{ou}/fullscreen/{topicId}/View?asv=False&skipHeader=True` shows that converted copy in its viewer with no header, and embeds same-origin.
 - Zooming an embedded frame: CSS `zoom` on the iframe (frame sized to pane ÷ zoom) re-lays out the page inside, including cross-origin Google Docs, and stays sharp. A `transform: scale()` stretches it and blurs.
+- The navbar and header can't be resized through themes, but a page running in a custom link on the same site can style its parent: `window.top.document`, plus `<style>` added inside the open shadow roots of `d2l-labs-navigation-main-header` and `d2l-labs-navigation-main-footer`.

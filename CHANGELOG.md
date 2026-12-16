@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21 (2026-12-15)
+
+- **Slimmer Brightspace header on the portal page** (setting `brightspace.compactHeader`, on by default; wizard Layout step). The portal runs inside Brightspace's own page on the same site, so it tightens the header row (logo, course name, mail, notifications) and the navbar around it: same links and icons, 157px down to 87px. Brightspace resizes the portal into the freed space. Only the portal page changes; anywhere else in Brightspace the header is normal.
+
 ## 0.20 (2026-12-15)
 
 - Zoom grows from the top middle of what you're looking at, not the top-left corner.
